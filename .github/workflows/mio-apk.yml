@@ -1,0 +1,398 @@
+name: Mio APK (arm64)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Architecture"
+        required: true
+        default: arm64
+        type: choice
+        options:
+          - arm64
+          - arm
+          - x86_64
+          - all
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mio-apk
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CARGO_HTTP_MULTIPLEXING: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore build scaffolding
+        run: |
+          # Сурс может быть без обвязки (только исходники): MIO_ASSEMBLE.py
+          # добирает CMakeLists.txt, cmake/, datasrc/, data/, other/,
+          # scripts/ из апстрима DDNet (тег из src/game/version.h) и
+          # сверяет списки источников set_src(...) с фактическим src/.
+          # Полный сурс — короткое «обвязка на месте» и дальше по плану.
+          if [ -f MIO_ASSEMBLE.py ]; then
+            python3 MIO_ASSEMBLE.py
+          else
+            echo "MIO_ASSEMBLE.py отсутствует — сурс полный, обвязка не нужна"
+          fi
+
+      - name: Fix line endings
+        run: |
+          find scripts -type f \( -name '*.sh' -o -name 'gradlew' -o -name '*.gradle' -o -name '*.properties' -o -name '*.pro' \) -exec sed -i 's/\r$//' {} + 2>/dev/null || true
+          find scripts -type f \( -name '*.sh' -o -name 'gradlew' \) -exec chmod +x {} + 2>/dev/null || true
+          sed -i 's/\r$//' src/game/version.h 2>/dev/null || true
+
+      - name: Ensure cmake/checksummed_extra.txt
+        run: |
+          if [ ! -f cmake/checksummed_extra.txt ]; then
+            mkdir -p cmake
+            cat > cmake/checksummed_extra.txt <<'EOT'
+          ${CMAKE_VERSION}
+          ${PROJECT_VERSION}
+          ${TARGET_BITS}
+          ${TARGET_CPU_ARCHITECTURE}
+          ${CMAKE_SYSTEM_NAME}
+          ${WEBSOCKETS}
+          ${MYSQL}
+          ${AUTOUPDATE}
+          ${INFORM_UPDATE}
+          ${VIDEORECORDER}
+          ${UPNP}
+          ${ANTIBOT}
+          ${HEADLESS_CLIENT}
+          ${CLIENT}
+          ${SERVER}
+          ${TOOLS}
+          ${STEAM}
+          ${DISCORD}
+          ${DISCORD_DYNAMIC}
+          ${DEV}
+          ${CMAKE_BUILD_TYPE}
+          ${CMAKE_CXX_COMPILER_ID}
+          EOT
+            echo 'восстановлен cmake/checksummed_extra.txt (теряется при передаче сурса)'
+          fi
+
+      - name: Ensure Mio branding
+        run: |
+          # страховка: даже если телефон прислал сурс со старым именем,
+          # сборка всегда даёт клиент Mio
+          sed -i 's|#define UI_CLIENT_NAME ".*"|#define UI_CLIENT_NAME "Mio"|' src/game/version.h
+          sed -i 's|#define SERVER_CLIENT_NAME ".*"|#define SERVER_CLIENT_NAME "Mio"|' src/game/version.h
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Mio</string>|' scripts/android/files/res/values/strings.xml
+          sed -i 's|<string name="server_name">.*</string>|<string name="server_name">Mio-Server</string>|' scripts/android/files/res/values/strings.xml
+          sed -i 's|DDNet-Server|Mio-Server|g' scripts/android/files/res/values/strings.xml
+          echo "брендинг: $(grep -m1 UI_CLIENT_NAME src/game/version.h)"
+          python3 - <<'MIODEK'
+          import os, re
+          quoted = re.compile(r'"((?:[^"\\]|\\.)*)"')
+          total = 0
+          scan = []
+          for base, exts in (("src", (".cpp", ".h", ".hpp", ".c", ".cc",
+                                      ".cxx", ".bak")),
+                             (os.path.join("data", "languages"), (".txt",))):
+              if not os.path.isdir(base):
+                  continue
+              for dp, _dirs, fns in os.walk(base):
+                  for fn in fns:
+                      if fn.endswith(exts):
+                          scan.append(os.path.join(dp, fn))
+          for p in scan:
+              with open(p, encoding="utf-8", errors="replace") as f:
+                  t = f.read()
+              if "KernelNet" not in t:
+                  continue
+              n = t.count("KernelNet")
+              if os.path.basename(base) == "languages":
+                  t2 = t.replace("KernelNet", "Mio")
+              else:
+                  parts = []
+                  pos = 0
+                  for m in quoted.finditer(t):
+                      parts.append(t[pos:m.start()])
+                      parts.append('"' + m.group(1).replace("KernelNet", "Mio") + '"')
+                      pos = m.end()
+                  parts.append(t[pos:])
+                  t2 = "".join(parts)
+              if t2 != t:
+                  with open(p, "w", encoding="utf-8", newline="") as f:
+                      f.write(t2)
+                  total += n
+          print("де-брендинг KernelNet на CI: %d строк" % total)
+          MIODEK
+
+      - name: Add prebuilt Android libraries
+        run: |
+          # ddnet-libs в DDNet оформлен submodule: в zip-сурсе с GitHub его НЕТ.
+          # Нет папки или она неполная — клонируем ddnet-libs целиком из upstream
+          # (заголовки include/ + статические либы <pkg>/android/libarm64/*.a).
+          if [ ! -f ddnet-libs/curl/include/curl/curl.h ]; then
+            rm -rf ddnet-libs
+            git clone --depth 1 https://github.com/ddnet/ddnet-libs ddnet-libs || { sleep 8; rm -rf ddnet-libs; git clone --depth 1 https://github.com/ddnet/ddnet-libs ddnet-libs; }
+            rm -rf ddnet-libs/.git
+            echo "ddnet-libs склонирован целиком из ddnet/ddnet-libs (в zip-сурсе его нет)"
+          else
+            # ddnet-libs уже в сурсе — обновляем только android-либы и SDL java
+            rm -rf /tmp/upstream-libs
+            git clone --depth 1 https://github.com/ddnet/ddnet-libs /tmp/upstream-libs
+            find ddnet-libs -type d -name android -prune -exec rm -rf {} + 2>/dev/null || true
+            rm -rf ddnet-libs/sdl/java
+            (cd /tmp/upstream-libs && find . -type d \( -name android -o -path './sdl/java' \) -prune -print) | while read -r d; do
+              mkdir -p "ddnet-libs/$d"
+              cp -r "/tmp/upstream-libs/$d/." "ddnet-libs/$d/"
+            done
+          fi
+          # ключевые файлы проверяем здесь — падаем сразу с понятной ошибкой,
+          # а не где-то посреди configure CMake
+          for p in ddnet-libs/curl/include/curl/curl.h ddnet-libs/curl/android/libarm64/libcurl.a ddnet-libs/freetype/android/libarm64/libfreetype.a ddnet-libs/sdl/android/libarm64/libSDL2.a ddnet-libs/sdl/java/org; do
+            [ -e "$p" ] || { echo "НЕ НАЙДЕНО: $p — ddnet-libs неполный"; exit 1; }
+          done
+          echo "ddnet-libs готов: $(find ddnet-libs -name '*.a' | wc -l) статических либ, SDL java на месте"
+
+      - name: Restore complete data set
+        run: |
+          # Телефонный сурс приходит с урезанным data/ (у Мада: 367 файлов из
+          # 952 в EXPECTED_DATA). set_glob(DATA ...) берёт список не с диска,
+          # а из set(EXPECTED_DATA), поэтому каждый отсутствующий файл падает
+          # в file(COPY) с "cannot find" (поймано на CI Mio, run 50863992127).
+          # Добираем: база DDNet (тег из src/game/version.h), затем TClient
+          # (у линии Mio/TClient свои X-* countryflags - в DDNet их нет,
+          # проверено по тегам 16.x-19.x), затем заглушки для Mio-
+          # специфичных картинок (kernelnet_badge*). cp -Rn: своё не трогаем.
+          VER="$(grep -E '^#define GAME_RELEASE_VERSION_INTERNAL' src/game/version.h 2>/dev/null | awk '{print $3}' | tr -d '\r' | head -1)"
+          [ -n "$VER" ] || VER=19.8
+          echo "база данных: DDNet ${VER} (апстрим) + TClient"
+          rm -rf /tmp/ddnet-base
+          if ! git clone -q --depth 1 --branch "$VER" --filter=blob:none --sparse https://github.com/ddnet/ddnet /tmp/ddnet-base; then
+            echo "тег ${VER} в ddnet/ddnet не найден - беру master"
+            git clone -q --depth 1 --filter=blob:none --sparse https://github.com/ddnet/ddnet /tmp/ddnet-base
+          fi
+          (cd /tmp/ddnet-base && git sparse-checkout set data other)
+          cp -Rn /tmp/ddnet-base/data/. data/
+          cp -Rn /tmp/ddnet-base/other/. other/
+          rm -rf /tmp/tclient-base
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/sjrc6/TaterClient-ddnet /tmp/tclient-base
+          (cd /tmp/tclient-base && git sparse-checkout set data)
+          cp -Rn /tmp/tclient-base/data/. data/
+          echo "data/: $(find data -type f | wc -l) файлов после добора"
+          cat > /tmp/check_data.py <<'PYCHK'
+          import os, re, struct, sys, zlib
+          txt = open('CMakeLists.txt', encoding='utf-8', errors='replace').read()
+          m = re.search(r'set\(EXPECTED_DATA(.*?)\n\)', txt, re.S)
+          if not m:
+              print('ОШИБКА: в CMakeLists.txt нет set(EXPECTED_DATA ...)'); sys.exit(1)
+          items = [t.replace('\\ ', ' ') for t in re.findall(r'(?:\\.|[^\s])+', m.group(1))]
+          missing = [f for f in items if not os.path.exists(os.path.join('data', f))]
+          if not missing:
+              print('data/ полный: %d файлов, всё на месте' % len(items)); sys.exit(0)
+          print('после добора отсутствует %d файл(ов):' % len(missing))
+          def placeholder(rel):
+              ext = os.path.splitext(rel)[1].lower()
+              dst = os.path.join('data', rel)
+              os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+              if ext == '.png':
+                  w = h = 32
+                  raw = (b'\x00' + b'\x00\x00\x00\x00' * w) * h
+                  sig = bytes((0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+                  ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xFFFFFFFF)
+                  open(dst, 'wb').write(sig + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 9)) + ch(b'IEND', b''))
+                  return 'прозрачная png'
+              if ext in ('.txt', '.json', '.cfg', '.conf', '.rules', '.chai'):
+                  open(dst, 'wb').close()
+                  return 'пустой файл'
+              return None
+          fatal = []
+          for f in missing:
+              kind = placeholder(f)
+              if kind is None:
+                  fatal.append(f)
+              else:
+                  print('  заглушка (%s): data/%s' % (kind, f))
+          if fatal:
+              print('ОШИБКА: нет ни в DDNet, ни в TClient, ни в сурсе (сгенерировать нельзя):')
+              for f in fatal:
+                  print('   ' + f)
+              sys.exit(1)
+          print('заглушки созданы, data/ готов')
+          PYCHK
+          python3 /tmp/check_data.py
+
+      - name: Prepare Linux
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build openjdk-21-jdk openssl
+          curl -LO https://github.com/Kitware/CMake/releases/download/v3.22.1/cmake-3.22.1-Linux-x86_64.tar.gz
+          mkdir -p /home/runner/cmake
+          tar --strip-components 1 -C /home/runner/cmake -xf cmake-3.22.1-Linux-x86_64.tar.gz
+          rustup default 1.92.0
+          cargo install cargo-ndk
+          rustup target add armv7-linux-androideabi i686-linux-android aarch64-linux-android x86_64-linux-android
+          # download_android_sdk.sh может отсутствовать в урезанном форке —
+          # берём из апстрима ddnet/ddnet (в паре с _build_common.sh)
+          if [ ! -f scripts/android/download_android_sdk.sh ]; then
+            mkdir -p scripts/android
+            curl -fsSL https://raw.githubusercontent.com/ddnet/ddnet/master/scripts/android/download_android_sdk.sh -o scripts/android/download_android_sdk.sh
+            chmod +x scripts/android/download_android_sdk.sh
+            echo "download_android_sdk.sh восстановлен из апстрима"
+          fi
+          scripts/android/download_android_sdk.sh /home/runner
+
+      - name: Install Vulkan shader tools
+        run: |
+          # humbletim/install-vulkan-sdk@v1.2 с version 1.3.296.0 больше не
+          # работает: LunarG удалил старые SDK со своего CDN —
+          # sdk.lunarg.com/sdk/download/1.3.296.0/linux/vulkan_sdk.tar.gz
+          # отвечает 404 (проверено 19.12.2026; свежие версии типа 1.4.304.0
+          # живы — убрали именно старые). Для android-цели SDK и не нужен:
+          # cmake/FindVulkan.cmake при TARGET_OS=android берёт vulkan/vulkan.h
+          # и libvulkan.so из самого NDK (minSdkVersion 24). Хосту нужны только
+          # компиляторы шейдеров — без них BuildVulkanShaders.cmake даёт
+          # FATAL_ERROR, ставим через apt (пакеты ubuntu-24.04).
+          sudo apt-get install -y glslang-tools spirv-tools
+          command -v glslangValidator
+          command -v spirv-opt
+          echo "glslangValidator + spirv-opt готовы (Vulkan-шейдеры соберутся)"
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ./
+
+      - name: Build APK
+        env:
+          TW_KEY_NAME: /home/runner/App.jks
+          TW_KEY_ALIAS: "tapk-key"
+        run: |
+          printf '%s' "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" | base64 -d > /home/runner/App.jks
+          export TW_KEY_PW="TapkSign2026"
+          export TW_VERSION_CODE="$(grep '#define DDNET_VERSION_NUMBER' src/game/version.h 2>/dev/null | awk '{print $3}' | tr -d '\r')"
+          [ -n "$TW_VERSION_CODE" ] || export TW_VERSION_CODE=1
+          export TW_VERSION_NAME="$(grep '#define GAME_RELEASE_VERSION_INTERNAL' src/game/version.h 2>/dev/null | awk '{print $3}' | tr -d '\r')"
+          [ -n "$TW_VERSION_NAME" ] || export TW_VERSION_NAME="1.0"
+          echo "version: $TW_VERSION_NAME ($TW_VERSION_CODE)"
+          export ANDROID_HOME="/home/runner/Android/Sdk"
+          unset ANDROID_SDK_ROOT
+          export PATH=/home/runner/cmake/bin:$PATH
+          # --- scripts/android: в этом форке их может не быть (в архиве
+          # только исходники) — берём целиком из апстрима ddnet/ddnet:
+          # cmake_android.sh, build.sh, java-файлы, res, gradle-wrapper
+          if [ ! -f scripts/android/cmake_android.sh ]; then
+            rm -rf /tmp/ddnet-src
+            git clone --depth 1 https://github.com/ddnet/ddnet /tmp/ddnet-src
+            mkdir -p scripts
+            cp -R /tmp/ddnet-src/scripts/android scripts/
+            cp -R /tmp/ddnet-src/scripts/compile_libs scripts/
+            rm -rf /tmp/ddnet-src
+            find scripts -type f \( -name '*.sh' -o -name 'gradlew' \) -exec sed -i 's/\r$//' {} + -exec chmod +x {} +
+            echo "scripts/android + scripts/compile_libs взяты из апстрима ddnet/ddnet"
+          fi
+          # --- исключения C++: DDNet собирает всё с -fno-exceptions, а в
+          # авторском коде клиента может быть try/catch — clang android даёт
+          # «cannot use 'try' with exceptions disabled» (поймано на CI Null,
+          # run 50483275700). Строку комментируем на лету (сурс не трогаем,
+          # идемпотентно); если в форке строка изменилась и осталась активной
+          # — падаем сразу, а не через 40 минут сборки.
+          sed -i 's|add_cxx_compiler_flag_if_supported(OUR_FLAGS -fno-exceptions)|# Mio: exceptions enabled (client code may use try/catch)|' CMakeLists.txt
+          if grep -nEq '^[[:space:]]*add_cxx_compiler_flag_if_supported\(.*fno-exceptions' CMakeLists.txt; then
+            echo "ОШИБКА: в CMakeLists.txt осталась активная строка -fno-exceptions:"
+            grep -nE 'add_cxx_compiler_flag_if_supported\(.*fno-exceptions' CMakeLists.txt
+            exit 1
+          fi
+          echo "исключения C++ включены"
+          # --- java-пакет: build.sh переносит org/ddnet/client в целевой
+          # пакет, но mv НЕ создаёт промежуточных каталогов (поймано на CI
+          # Null, run 50487202981). Добавляем mkdir перед mv — идемпотентно.
+          # Если форк уже переносит пакет по-своему — предупреждение и дальше.
+          if grep -qF 'mv src/main/java/org/ddnet/client src/main/java/"${APK_PACKAGE_FOLDER}"' scripts/android/files/build.sh; then
+            if ! grep -qF 'mkdir -p "$(dirname "src/main/java/${APK_PACKAGE_FOLDER}")"' scripts/android/files/build.sh; then
+              sed -i 's|mv src/main/java/org/ddnet/client src/main/java/"${APK_PACKAGE_FOLDER}"|mkdir -p "$(dirname "src/main/java/${APK_PACKAGE_FOLDER}")"\n\tmv src/main/java/org/ddnet/client src/main/java/"${APK_PACKAGE_FOLDER}"|' scripts/android/files/build.sh
+              echo "build.sh: добавлен mkdir перед mv java-пакета"
+            fi
+          else
+            echo "ПРЕДУПРЕЖДЕНИЕ: стандартная mv-строка в build.sh не найдена — форк переносит java-пакет по-своему, продолжаю как есть"
+          fi
+          # --- пакет APK: 'mio' — валидный java-сегмент, берём org.mioclient
+          # ('null' — ключевое слово Java, AGP 8 отвергает такие пакеты —
+          # поймано локальной сборкой Null 19.12.2026). Если автор уже
+          # перенёс java-файлы в свой пакет — используем его пакет, тогда
+          # build.sh вообще пропустит mv.
+          CLIENT_PKG=org.mioclient
+          if [ ! -d scripts/android/files/java/org/ddnet/client ]; then
+            DET="$(cd scripts/android/files/java 2>/dev/null && find . -maxdepth 3 -type d -path './org/*/client' 2>/dev/null | head -1)"
+            if [ -n "$DET" ]; then
+              CLIENT_PKG="$(echo "$DET" | sed 's|^\./||; s|/|.|g')"
+              echo "java-файлы уже в пакете форка: ${CLIENT_PKG}"
+            fi
+          fi
+          echo "пакет APK: ${CLIENT_PKG}"
+          # --- таргеты cmake: форк мог переименовать game-client/game-server
+          CL_T=""; SR_T=""
+          if ! grep -q 'add_executable(game-client' CMakeLists.txt; then
+            CL_T="$(grep -hoE 'add_executable\([A-Za-z0-9_.+-]*[Cc]lient[A-Za-z0-9_.+-]*' CMakeLists.txt src/*/CMakeLists.txt 2>/dev/null | sed 's/^add_executable(//' | head -1)"
+          fi
+          if ! grep -q 'add_executable(game-server' CMakeLists.txt; then
+            SR_T="$(grep -hoE 'add_executable\([A-Za-z0-9_.+-]*[Ss]erver[A-Za-z0-9_.+-]*' CMakeLists.txt src/*/CMakeLists.txt 2>/dev/null | sed 's/^add_executable(//' | grep -vi launcher | head -1)"
+          fi
+          if [ -n "$CL_T" ] || [ -n "$SR_T" ]; then
+            sed -i "s|--target game-client game-server|--target ${CL_T:-game-client} ${SR_T:-game-server}|" scripts/android/cmake_android.sh
+            echo "таргеты cmake форка: ${CL_T:-game-client} / ${SR_T:-game-server}"
+          fi
+          # --- copy_libs: форк мог переименовать OUTPUT_NAME — переносим
+          # все lib*.so, а не только libDDNet.so / libDDNet-Server.so
+          if grep -qF 'cp "$ANDROID_SUB_BUILD_DIR/$1/libDDNet.so" "lib/$2"' scripts/android/cmake_android.sh; then
+            sed -i 's|cp "$ANDROID_SUB_BUILD_DIR/$1/libDDNet.so" "lib/$2"|cp "$ANDROID_SUB_BUILD_DIR/$1/"lib*.so "lib/$2/"|' scripts/android/cmake_android.sh
+            sed -i '\|cp "$ANDROID_SUB_BUILD_DIR/$1/libDDNet-Server.so" "lib/$2"|d' scripts/android/cmake_android.sh
+            echo "copy_libs: универсальный перенос lib*.so"
+          fi
+          # --- хелперы android-сборки, которых может не быть в урезанном форке
+          if [ ! -f scripts/compile_libs/_build_common.sh ]; then
+            mkdir -p scripts/compile_libs
+            curl -fsSL https://raw.githubusercontent.com/ddnet/ddnet/master/scripts/compile_libs/_build_common.sh -o scripts/compile_libs/_build_common.sh \
+              && echo "восстановлен scripts/compile_libs/_build_common.sh из апстрима" || true
+          fi
+          if [ ! -f scripts/android/generate_asset_integrity_index.py ]; then
+            mkdir -p scripts/android
+            curl -fsSL https://raw.githubusercontent.com/ddnet/ddnet/master/scripts/android/generate_asset_integrity_index.py -o scripts/android/generate_asset_integrity_index.py \
+              && echo "восстановлен generate_asset_integrity_index.py из апстрима" || true
+          fi
+          # --- иконка: cmake_android.sh безусловно копирует DDNet_256x256x32.png
+          mkdir -p other/icons
+          if [ ! -f other/icons/DDNet_256x256x32.png ]; then
+            SRC_ICON="$(find other data -maxdepth 3 -name '*.png' -size +1k 2>/dev/null | head -1 || true)"
+            if [ -n "$SRC_ICON" ]; then
+              cp "$SRC_ICON" other/icons/DDNet_256x256x32.png
+              echo "иконка приложения: взята $SRC_ICON"
+            else
+              python3 -c "import struct, zlib; w=256; row=bytes((0,))+bytes((30,34,46))*w; raw=row*w; sig=bytes((0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A)); ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xFFFFFFFF); open('other/icons/DDNet_256x256x32.png','wb').write(sig+ch(b'IHDR',struct.pack('>IIBBBBB',w,w,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw,9))+ch(b'IEND',b''))"
+              echo "иконка приложения: сгенерирована заглушка (в сурсе нет other/icons)"
+            fi
+          fi
+          scripts/android/cmake_android.sh "${{ inputs.arch || 'arm64' }}" Mio "${CLIENT_PKG}" Release build-mio
+          mkdir artifacts
+          mv build-mio/Mio.apk artifacts/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mio-android-${{ inputs.arch || 'arm64' }}
+          path: artifacts
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mio-v${{ github.run_number }}" artifacts/*.apk \
+            --title "Mio v${{ github.run_number }} (arm64)" \
+            --notes "Mio Client — сборка arm64 (64 бита) из сурса на телефоне." \
+            --latest || gh release upload "mio-v${{ github.run_number }}" artifacts/*.apk --clobber

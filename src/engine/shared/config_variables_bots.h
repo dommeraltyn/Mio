@@ -1,0 +1,55 @@
+// This file can be included several times (like config_variables.h). No include guard on purpose!
+// Config variables of the client bots: AutoUnfreezeBot, FentBot, TAS and the ClickGUI.
+
+// ---------------- AutoUnfreezeBot ----------------
+MACRO_CONFIG_INT(ClUnfreezeBot, cl_unfreeze_bot, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: laser autounfreeze (shoot a bouncing laser that unfreezes you)")
+MACRO_CONFIG_INT(ClUnfreezeTakeover, cl_unfreeze_takeover, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: take over the tee after the unfreeze and escape from the freeze")
+MACRO_CONFIG_INT(ClUnfreezeTeammates, cl_unfreeze_teammates, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: also shoot frozen players in line of sight")
+MACRO_CONFIG_INT(ClUnfreezeDebug, cl_unfreeze_debug, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: show the planned laser and trajectory")
+MACRO_CONFIG_INT(ClUnfreezeLookahead, cl_unfreeze_lookahead, 30, 10, 60, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: react to a freeze that happens within this many ticks")
+MACRO_CONFIG_INT(ClUnfreezeBudget, cl_unfreeze_budget, 3, 1, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "AutoUnfreezeBot: CPU budget per tick in ms")
+
+// ---------------- FentBot (offline TAS path finder, see game/client/components/fentbot.h) ----------------
+MACRO_CONFIG_INT(ClFentBeam, cl_fent_beam, 48, 4, 1000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: beam width (states kept per step, more = better but slower)")
+MACRO_CONFIG_INT(ClFentBranch, cl_fent_branch, 48, 8, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: moves tried per state")
+MACRO_CONFIG_INT(ClFentSegment, cl_fent_segment, 6, 3, 50, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: ticks per move")
+MACRO_CONFIG_INT(ClFentThreads, cl_fent_threads, 0, 0, 32, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot / FentPilot: search threads (0 = auto: up to 8 threads, reserving two CPU threads for the game), the search never blocks the game")
+MACRO_CONFIG_INT(ClFentMaxTime, cl_fent_max_time, 90, 5, 900, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: maximum length of the run in seconds (game time)")
+MACRO_CONFIG_INT(ClFentStagnation, cl_fent_stagnation, 10, 1, 300, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: stop after this many seconds (game time) without getting closer")
+MACRO_CONFIG_INT(ClFentAvoidFreeze, cl_fent_avoid_freeze, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Compatibility setting: FentBot freeze safety is always enabled")
+MACRO_CONFIG_INT(ClFentFreezeCost, cl_fent_freeze_cost, 25, 0, 500, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: how expensive a freeze tile is in the distance map (tiles)")
+MACRO_CONFIG_INT(ClFentWeapons, cl_fent_weapons, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: use grenade / shotgun / laser")
+MACRO_CONFIG_INT(ClFentDraw, cl_fent_draw, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FentBot: draw the search, the result and the picked point")
+
+// ---------------- TAS (tool-assisted speedrun, see game/client/components/tas.h) ----------------
+MACRO_CONFIG_INT(ClTasSpeed, cl_tas_speed, 100, 1, 400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: game speed in percent")
+MACRO_CONFIG_INT(ClTasStepTicks, cl_tas_step_ticks, 1, 1, 50, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: ticks per tas_step / tas_back")
+MACRO_CONFIG_INT(ClTasRewindSpeed, cl_tas_rewind_speed, 100, 10, 1000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: speed of +tas_forward / +tas_rewind in percent")
+MACRO_CONFIG_INT(ClTasFromSpawn, cl_tas_from_spawn, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: start on the spawn (kill first), needed for the playback on the server")
+MACRO_CONFIG_INT(ClTasSolo, cl_tas_solo, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: remove the other players from the TAS world")
+MACRO_CONFIG_INT(ClTasMapPickups, cl_tas_map_pickups, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: add all weapons / shields of the map to the TAS world")
+MACRO_CONFIG_INT(ClTasStartPaused, cl_tas_start_paused, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: start paused (frame by frame) instead of running at cl_tas_speed")
+MACRO_CONFIG_INT(ClTasAutoPause, cl_tas_auto_pause, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: pause when the tee gets frozen")
+MACRO_CONFIG_INT(ClTasAdvancedUi, cl_tas_advanced_ui, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show the full advanced TAS editor in Modern GUI")
+MACRO_CONFIG_INT(ClTasPreview, cl_tas_preview, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: show the future path with the keys you hold")
+MACRO_CONFIG_INT(ClTasPreviewTicks, cl_tas_preview_ticks, 50, 5, 250, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: length of the future path in ticks")
+MACRO_CONFIG_INT(ClTasShowPath, cl_tas_show_path, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: show the recorded path")
+MACRO_CONFIG_INT(ClTasShowProjectiles, cl_tas_show_projectiles, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: show the projectiles / lasers of the TAS world")
+MACRO_CONFIG_INT(ClTasDummy, cl_tas_dummy, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: record your dummy too (both tees, switch the recorded tee with cl_dummy)")
+MACRO_CONFIG_INT(ClTasHudHelp, cl_tas_hud_help, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: show the TAS keys in the HUD")
+MACRO_CONFIG_INT(ClTasHud, cl_tas_hud, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: show the TAS HUD")
+MACRO_CONFIG_INT(ClTasRecordDemo, cl_tas_record_demo, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: record a demo during the playback on the server")
+MACRO_CONFIG_INT(ClTasAutoReturn, cl_tas_auto_return, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS playback start spot: 0 = you walk there, 1 = you walk there and the bot does the last pixels when you stop close to it, 2 = the bot walks there")
+MACRO_CONFIG_INT(ClTasStartTolerance, cl_tas_start_tolerance, 2, 0, 32, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: max distance to the start spot for the playback in px")
+MACRO_CONFIG_INT(ClTasCorrect, cl_tas_correct, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: correct small desyncs during the playback (walk direction + hook aim)")
+MACRO_CONFIG_STR(ClTasName, cl_tas_name, 64, "run", CFGFLAG_CLIENT | CFGFLAG_SAVE, "TAS: file name (tas/<map>_<name>.tas)")
+
+// ---------------- ClickGUI look ----------------
+MACRO_CONFIG_INT(ClClickGuiAccent, cl_clickgui_accent, 0, 0, 7, CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: accent color (0 jungle, 1 lagoon, 2 moss, 3 orchid, 4 mango, 5 hibiscus, 6 lotus, 7 rainbow)")
+MACRO_CONFIG_INT(ClClickGuiOpacity, cl_clickgui_opacity, 86, 40, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: window opacity in percent")
+MACRO_CONFIG_INT(ClClickGuiAnim, cl_clickgui_anim, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: animations")
+MACRO_CONFIG_INT(ClClickGuiDim, cl_clickgui_dim, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: darken the game behind the window")
+MACRO_CONFIG_INT(ClClickGuiParticles, cl_clickgui_particles, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: glowing particles behind the window")
+MACRO_CONFIG_INT(ClJungleTheme, cl_jungle_theme, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Jungle theme: lianas, leaves, flowers and fireflies on the loading screen, the menus, the ClickGUI and the weapons")
+MACRO_CONFIG_INT(ClThemeWeapons, cl_theme_weapons, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Decorate weapons, projectiles and weapon lasers in the style of the UI theme (client side only)")
+MACRO_CONFIG_STR(ClClickGuiKey, cl_clickgui_key, 32, "insert", CFGFLAG_CLIENT | CFGFLAG_SAVE, "ClickGUI: key that opens / closes it (key name like in bind, e.g. insert, f6, rshift)")

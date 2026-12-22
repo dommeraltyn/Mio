@@ -1,0 +1,89 @@
+/* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
+/* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#ifndef GAME_CLIENT_COMPONENTS_PLAYERS_H
+#define GAME_CLIENT_COMPONENTS_PLAYERS_H
+#include <generated/protocol.h>
+#include "mio_visual_pose.h"
+#include <generated/data_types.h>
+
+#include <game/client/component.h>
+#include <game/client/render.h>
+
+class CPlayers : public CComponent
+{
+	friend class CGhost;
+
+	void RenderHand6(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
+	void RenderHand7(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
+
+	void RenderHand(const CTeeRenderInfo *pInfo, vec2 CenterPos, vec2 Dir, float AngleOffset, vec2 PostRotOffset, float Alpha);
+	void RenderPlayer(
+		const CNetObj_Character *pPrevChar,
+		const CNetObj_Character *pPlayerChar,
+		const CTeeRenderInfo *pRenderInfo,
+		int ClientId,
+		float Intra = 0.f);
+	void RenderPlayerGhost(
+		const CNetObj_Character *pPrevChar,
+		const CNetObj_Character *pPlayerChar,
+		const CTeeRenderInfo *pRenderInfo,
+		int ClientId,
+		float Intra = 0.f);
+
+	void RenderHook(
+		const CNetObj_Character *pPrevChar,
+		const CNetObj_Character *pPlayerChar,
+		const CTeeRenderInfo *pRenderInfo,
+		int ClientId,
+		float Intra = 0.f);
+	void RenderHookCollLine(
+		const CNetObj_Character *pPrevChar,
+		const CNetObj_Character *pPlayerChar,
+		int ClientId);
+	bool IsPlayerInfoAvailable(int ClientId) const;
+
+	int m_WeaponEmoteQuadContainerIndex;
+	int m_aWeaponSpriteMuzzleQuadContainerIndex[NUM_WEAPONS];
+
+	void CreateNinjaTeeRenderInfo();
+	void CreateSpectatorTeeRenderInfo();
+
+	std::shared_ptr<CManagedTeeRenderInfo> m_pNinjaTeeRenderInfo;
+	std::shared_ptr<CManagedTeeRenderInfo> m_pSpectatorTeeRenderInfo;
+	CAnimKeyframe m_aMioSwingPose[MAX_CLIENTS]{};
+	bool m_aMioSwingValid[MAX_CLIENTS]{};
+	bool m_aZzStateInitialized[MAX_CLIENTS] = {};
+	bool m_aZzWasInAir[MAX_CLIENTS] = {};
+	bool m_aZzWasFrozen[MAX_CLIENTS] = {};
+	float m_aZzPrevVelY[MAX_CLIENTS] = {};
+	float m_aZzTeeImpulse[MAX_CLIENTS] = {};
+	float m_aZzFreezeAge[MAX_CLIENTS] = {};
+	int m_aZzLastAttackTick[MAX_CLIENTS] = {};
+	float m_aZzLandingWaveAge[MAX_CLIENTS] = {};
+	vec2 m_aZzLandingWavePos[MAX_CLIENTS] = {};
+	bool m_aZzPresenceActive[MAX_CLIENTS] = {};
+	float m_aZzPresenceAmount[MAX_CLIENTS] = {};
+	float m_aZzLeaveAge[MAX_CLIENTS] = {};
+	vec2 m_aZzLastPresencePos[MAX_CLIENTS] = {};
+	vec2 m_aZzLastPresenceDir[MAX_CLIENTS] = {};
+	CTeeRenderInfo m_aZzLastPresenceInfo[MAX_CLIENTS];
+
+public:
+    void RenderFrozenPose(const SMioVisualPose &Pose, vec2 Offset, float Alpha);
+    void RenderPracticeTee(const CNetObj_Character &Previous, const CNetObj_Character &Current, const CTeeRenderInfo &Info, float Intra, float Alpha = .45f);
+	float GetPlayerTargetAngle(
+		const CNetObj_Character *pPrevChar,
+		const CNetObj_Character *pPlayerChar,
+		int ClientId,
+		float Intra = 0.0f);
+
+	int Sizeof() const override { return sizeof(*this); }
+	void OnInit() override;
+	void OnReset() override;
+	void OnRender() override;
+
+	const std::shared_ptr<CManagedTeeRenderInfo> &NinjaTeeRenderInfo() const { return m_pNinjaTeeRenderInfo; }
+	const std::shared_ptr<CManagedTeeRenderInfo> &SpectatorTeeRenderInfo() const { return m_pSpectatorTeeRenderInfo; }
+};
+
+#endif
