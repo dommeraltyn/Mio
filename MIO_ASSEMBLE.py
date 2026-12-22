@@ -28,6 +28,7 @@ assemble_mio_repo.py — достраивает обвязку DDNet вокру�
 (клонируется при отсутствии), base-ref определяется из version.h.
 """
 import argparse
+import io
 import os
 import re
 import shutil
@@ -40,6 +41,27 @@ SRC_DIRS = ("base", "engine", "game", "tools", "test", "antibot",
 ROOT_FILES = ("CMakeLists.txt", "Cargo.toml", "Cargo.lock")
 SCAFFOLD_DIRS = ("cmake", "datasrc", "data", "other", "scripts")
 COMPILE_EXTS = (".cpp", ".c", ".cc", ".cxx")
+
+# Папки bundled-external, которые апстрим собирает ТОЛЬКО через
+# OBJECT-либы из cmake/Find*.cmake (FindGLEW/FindZLIB/FindWavpack и
+# подобные) — в CMakeLists.txt их файлы не упоминаются. Дописывать их в
+# таргеты нельзя: на Android апстрим вообще пропускает find_package(GLEW)
+# (glew не нужен для GLES), а дописанные копии компилируются без
+# include-директорий и падают: «GL/glew.h file not found» (поймано на CI
+# Mio: src/engine/external/glew/glew.c дописался в ENGINE_INTERFACE с
+# dir=src/engine и попал в engine-shared).
+EXTERNAL_NO_APPEND_DIRS = tuple(
+    "src/engine/external/" + d
+    for d in ("glew", "zlib", "wavpack", "json-parser", "md5"))
+
+# Baseline server-only исходники, на которые ссылается fork-код КЛИЕНТА:
+# client.cpp Mio (ApplyDummyProfile/PumpManagedDummies — профили dummy-ботов)
+# использует CTeeInfo из src/game/server/teeinfo.cpp, который апстрим
+# компилирует только в game-server — у клиента нелинкуется (undefined
+# CTeeInfo::CTeeInfo/ToSixup, поймано локальной сборкой libDDNet.so).
+# Такие файлы дописываются и в клиентский таргет (в game-server остаются:
+# у клиента и сервера отдельные .so).
+CLIENT_EXTRA_SOURCES = ("src/game/server/teeinfo.cpp",)
 
 SET_SRC_RE = re.compile(
     r"set_src\(\s*([A-Za-z0-9_]+)\s+(GLOB_RECURSE|GLOB)\s+([^\s()#]+)"
@@ -83,7 +105,8 @@ def probe_base_ref(tree):
 
 def ensure_base(base_dir, ref, url):
     if os.path.isfile(os.path.join(base_dir, "CMakeLists.txt")) \
-            and os.path.isdir(os.path.join(base_dir, "cmake")):
+            and os.path.isdir(os.path.join(base_dir, "cmake")) \
+            and os.path.isdir(os.path.join(base_dir, "src")):
         return base_dir
     shutil.rmtree(base_dir, ignore_errors=True)
     r = subprocess.call(["git", "clone", "-q", "--depth", "1",
@@ -94,8 +117,11 @@ def ensure_base(base_dir, ref, url):
         subprocess.check_call(["git", "clone", "-q", "--depth", "1",
                                "--filter=blob:none", "--sparse", url,
                                base_dir])
+    # src/ тоже нужен: baseline_unref в reconcile_cmake сравнивает файлы
+    # src/ базу с её же списками CMake. Без src/ он пуст, и fork-копии
+    # bundled-external (glew и пр.) ошибочно дописываются в таргеты.
     subprocess.check_call(["git", "sparse-checkout", "set"] +
-                          list(SCAFFOLD_DIRS), cwd=base_dir)
+                          list(SCAFFOLD_DIRS) + ["src"], cwd=base_dir)
     return base_dir
 
 
@@ -187,6 +213,69 @@ def _remove_missing_full_paths(txt, tree):
     return txt, removed
 
 
+def _include_fragment_names(root_dir):
+    """Базовые имена .cpp, подключаемых внутрь другого TU через
+    #include "X.cpp" (у Mio: mio_bots.cpp/autounfreeze.cpp внутри
+    controls.cpp, menus_clickgui.cpp и пр. внутри menus_settings.cpp).
+    Такие файлы отдельными единицами компиляции быть не могут: двойные
+    символы на линковке, а без «родительского» TU — незакрытые
+    идентификаторы."""
+    frag = set()
+    inc_re = re.compile(r'#\s*include\s+"([^"]+\.cpp)"')
+    for dp, _dn, fns in os.walk(root_dir):
+        for fn in fns:
+            if not fn.endswith((".cpp", ".h", ".hpp", ".cc", ".cxx")):
+                continue
+            try:
+                with io.open(os.path.join(dp, fn), encoding="utf-8",
+                             errors="replace") as f:
+                    t = f.read()
+            except OSError:
+                continue
+            for m in inc_re.finditer(t):
+                frag.add(os.path.basename(m.group(1)))
+    return frag
+
+
+def _fork_external_include_dirs(tree, base_dir):
+    """Папки src/engine/external/<dir>, которых НЕТ в базе апстрима, но чьи
+    заголовки форк-код подключает «голым» именем (<chaiscript.hpp> у Mio).
+    В апстримном CMakeLists такой -I нет — без include_directories(...) код
+    форка не компилируется: fatal error: 'chaiscript.hpp' file not found
+    (поймано локальной сборкой Mio)."""
+    ext = os.path.join(tree, "src", "engine", "external")
+    if not os.path.isdir(ext):
+        return []
+    base_dirs = set()
+    bext = os.path.join(base_dir, "src", "engine", "external") \
+        if base_dir else None
+    if bext and os.path.isdir(bext):
+        base_dirs = set(os.listdir(bext))
+    bare = set()
+    inc_re = re.compile(r'#\s*include\s+<([A-Za-z0-9_.+-]+\.h(?:pp)?)>')
+    src_root = os.path.join(tree, "src")
+    for dp, _dn, fns in os.walk(src_root):
+        for fn in fns:
+            if not fn.endswith((".cpp", ".h", ".hpp", ".cc", ".cxx")):
+                continue
+            try:
+                with io.open(os.path.join(dp, fn), encoding="utf-8",
+                             errors="replace") as f:
+                    t = f.read()
+            except OSError:
+                continue
+            bare.update(m.group(1) for m in inc_re.finditer(t))
+    out = []
+    for d in sorted(os.listdir(ext)):
+        dd = os.path.join(ext, d)
+        if not os.path.isdir(dd) or d in base_dirs or d in (
+                "glew", "zlib", "wavpack", "json-parser", "md5"):
+            continue
+        if any(os.path.isfile(os.path.join(dd, h)) for h in bare):
+            out.append("src/engine/external/" + d)
+    return out
+
+
 def reconcile_cmake(tree, base_dir=None):
     """Сверка явных списков set_src(...) с фактическим src/.
 
@@ -252,11 +341,20 @@ def reconcile_cmake(tree, base_dir=None):
     # 2) .cpp без ссылки в таргетах — дописываем (кроме baseline апстрима)
     blocks = _set_src_blocks(txt)
     referenced = _referenced_paths(txt, blocks)
+    fragments = _include_fragment_names(os.path.join(tree, "src"))
     outside = []
     added = 0
     for full in sorted(os.path.relpath(p, tree).replace(os.sep, "/")
                        for p in _compile_units(os.path.join(tree, "src"))):
         if full in referenced or full in baseline_unref:
+            continue
+        if full.startswith(EXTERNAL_NO_APPEND_DIRS):
+            print("    ! %s (bundled external — апстрим собирает его через "
+                  "OBJECT-либу в cmake/Find*.cmake, не дописываю)" % full)
+            continue
+        if os.path.basename(full) in fragments:
+            print("    ! %s (подключается через #include внутрь другого TU — "
+                  "не компилирую отдельно)" % full)
             continue
         best = None
         for b in blocks:
@@ -294,6 +392,56 @@ def reconcile_cmake(tree, base_dir=None):
         added += 1
         blocks = _set_src_blocks(txt)
         referenced.add(full)
+
+    # 2b) baseline server-only файлы, нужные клиентскому коду форка
+    # (в server-блоках они обычно уже есть — обычным append'ом; здесь
+    # проверяем именно КЛИЕНТСКИЕ таргеты)
+    blocks = _set_src_blocks(txt)
+    for rel in CLIENT_EXTRA_SOURCES:
+        if not os.path.isfile(os.path.join(tree, *rel.split("/"))):
+            continue
+        client_blocks = [b for b in blocks if b[2].startswith(
+            ("src/game/client", "src/engine/client"))]
+        if not client_blocks:
+            outside.append("%s (нет клиентского таргета)" % rel)
+            continue
+        if any(rel in SRC_PATH_RE.findall(
+                SET_SRC_RE.search(txt, b[0], b[1]).group(0))
+               for b in client_blocks
+               if SET_SRC_RE.search(txt, b[0], b[1])):
+            continue
+        b = next(
+            (x for x in client_blocks if x[3].upper().startswith("GAME")),
+            client_blocks[0])
+        m = SET_SRC_RE.search(txt, b[0], b[1])
+        if not m:
+            outside.append("%s (блок %s не парсится)" % (rel, b[3]))
+            continue
+        # set_src(dir + токен) — полные пути внутри блока ломаются, поэтому
+        # дописываем list(APPEND <VAR> ...) сразу после блока set_src.
+        line = "list(APPEND %s %s)" % (b[3], rel)
+        if line in txt:
+            continue
+        txt = txt[:m.end()] + "\n# Mio: файл нужен клиентскому коду форка\n" \
+            + line + txt[m.end():]
+        print("    + %s (%s — fork-код клиента ссылается на него)" % (line, b[3]))
+
+    # 3) -I для fork-only external-папок с «голыми» включениями
+    # (<chaiscript.hpp> и пр.): сразу после каждого project(...) — в
+    # CMakeLists DDNet их две ветки (внутри if/else), выполняется одна.
+    for d in _fork_external_include_dirs(tree, base_dir):
+        line = "include_directories(%s)" % d
+        if line in txt:
+            continue
+        pats = list(re.finditer(r"(?m)^[ \t]*project\([^)]*\)[ \t]*$", txt))
+        if not pats:
+            outside.append("include dir for %s (нет project())" % d)
+            continue
+        note = ("\n# fork-only external: заголовки включаются голым именем\n"
+                + line)
+        for m2 in reversed(pats):
+            txt = txt[:m2.end()] + note + txt[m2.end():]
+        print("    + %s (include_directories для fork-only external)" % line)
 
     txt = _clean_ws(txt)
     with open(cm, "w", encoding="utf-8", newline="\n") as f:
