@@ -131,6 +131,64 @@ jobs:
           print("де-брендинг KernelNet на CI: %d строк" % total)
           MIODEK
 
+      - name: Remove music player
+        run: |
+          # Пользователь просил: во время игры — никакого музыкального
+          # плеера. CMusicSMTC (music_smtc.cpp + music_widget/http/lookup/
+          # lyrics/mpris) рисует виджет-плеер поверх игры и в меню.
+          # Выключаем целиком и идемпотентно: 1) снимаем компонент с
+          # регистрации в m_vpAll (gameclient.cpp) — OnInterfacesInit ему
+          # не достанется, m_pClient останется nullptr; 2) ставим в методы
+          # безусловный ранний return: рабочий поток плеера не стартует,
+          # GetTrackInfo всегда пуст, RenderHudWidget/OnRender ничего не
+          # рисуют. Прямые вызовы из hud.cpp / menus_ingame.cpp /
+          # zz_clickgui.cpp остаются валидными и становятся no-op —
+          # сборка не ломается при любой форме сурса.
+          python3 - <<'MIOMUSIC'
+          import os, re
+          MARK = "/* Mio: музыкальный плеер выключен (запрошено) */"
+          def rw(p):
+              with open(p, encoding="utf-8", errors="replace") as f:
+                  return f.read()
+          def wr(p, t):
+              with open(p, "w", encoding="utf-8", newline="") as f:
+                  f.write(t)
+          p = "src/game/client/gameclient.cpp"
+          if os.path.isfile(p):
+              t = rw(p)
+              t2 = re.sub(r"(?m)^[ \t]*&m_MusicSMTC,.*\n?", "", t)
+              if t2 != t:
+                  wr(p, t2)
+                  print("  gameclient.cpp: регистрация &m_MusicSMTC снята (m_vpAll)")
+          p = "src/game/client/components/music_smtc.cpp"
+          if not os.path.isfile(p):
+              print("  music_smtc.cpp в сурсе нет — плеер уже отсутствует")
+          else:
+              t = rw(p)
+              sigs = (
+                  (r"void CMusicSMTC::OnInit\s*\(", "return;"),
+                  (r"void CMusicSMTC::OnUpdate\s*\(", "return;"),
+                  (r"void CMusicSMTC::OnRender\s*\(", "return;"),
+                  (r"void CMusicSMTC::RenderHudWidget\s*\(", "return;"),
+                  (r"CMusicSMTC::STrackInfo CMusicSMTC::GetTrackInfo\s*\(",
+                   "return {};"),
+              )
+              changed = 0
+              for sig, ret in sigs:
+                  m = re.search(sig + r"([^)]*)\)\s*(?:const\s*)?\{", t)
+                  if not m:
+                      print("  внимания: в music_smtc.cpp не найдено %s" % sig)
+                      continue
+                  if t[m.end():].lstrip().startswith(MARK):
+                      continue
+                  ins = "\n    " + MARK + "\n    " + ret
+                  t = t[:m.end()] + ins + t[m.end():]
+                  changed += 1
+              if changed:
+                  wr(p, t)
+              print("  music_smtc.cpp: плеер выключен (no-op методов: %d)" % changed)
+          MIOMUSIC
+
       - name: Add prebuilt Android libraries
         run: |
           # ddnet-libs в DDNet оформлен submodule: в zip-сурсе с GitHub его НЕТ.
