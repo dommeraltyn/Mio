@@ -3,6 +3,7 @@
 #include "zz_clickgui.h"
 
 #include "mio_gate.h"
+#include "mio_input_actions.h"
 #include "mio_bots.h"
 #include "clickgui_config.h"
 #include "mio_hud_layout.h"
@@ -2116,6 +2117,33 @@ float CZZClickGui::PanelBodyHeight(int Panel) const
 
 void CZZClickGui::OnConsoleInit()
 {
+    // Mio phone: the Insert key does not exist on touch screens — these
+    // commands let the touch controls open the GUI and drive flight.
+    Console()->Register("mio_clickgui", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *data) {
+        auto *p = static_cast<CZZClickGui *>(data);
+        if(g_Config.m_ClZzClickGuiStyle == 0)
+        {
+            g_Config.m_ClZzClickGui ^= 1;
+            if(!p->GameClient()->m_GameConsole.IsActive())
+            {
+                if(g_Config.m_ClZzClickGui)
+                    p->Input()->MouseModeAbsolute();
+                else
+                    p->Input()->MouseModeRelative();
+            }
+        }
+        else
+            p->GameClient()->m_Menus.SetClickGuiActive(!p->GameClient()->m_Menus.IsClickGuiActive());
+    }, this, "Toggle the Mio click GUI (touch button)");
+    Console()->Register("+mio_fly", "", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *) {
+        MioInputActions::TouchFlyDown() = pResult->GetInteger(0) != 0;
+    }, this, "Fly activation from the touch Fly button (hold)");
+    Console()->Register("mio_fly_mode", "i[0=off 1=jet 2=hookride]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *) {
+        const int Raw = pResult->GetInteger(0);
+        const int Mode = Raw < 0 ? 0 : (Raw > 2 ? 2 : Raw);
+        g_Config.m_ClMioJetFly = Mode == 1 ? 1 : 0;
+        g_Config.m_ClMioHookRide = Mode == 2 ? 1 : 0;
+    }, this, "Select fly mode: 0 off, 1 Jet Fly, 2 Hook Ride");
     Console()->Register("loadconfig", "r[file]", CFGFLAG_CLIENT, [](IConsole::IResult *r, void *data) {
         auto *p = static_cast<CZZClickGui *>(data);
         const bool Ok = p->Console()->ExecuteFile(r->GetString(0), -1, true);

@@ -2218,7 +2218,7 @@ void CGameClient::OnUpdate()
     const bool BackgroundChat=g_Config.m_ClMioMultiTask && m_Chat.IsActive() && !m_GameConsole.IsActive() &&
         !m_Menus.IsActive() && !g_Config.m_ClZzClickGui && !g_Config.m_ClZzHudEditorActive;
     static MioInputActions::CFlyActivation s_FlyKeys[3];
-    const auto KeyDown=[&](int Key) { return Key>KEY_UNKNOWN && Key<KEY_LAST && Input()->KeyIsPressed(Key); };
+    const auto KeyDown=[&](int Key) { return MioInputActions::TouchFlyDown() || (Key>KEY_UNKNOWN && Key<KEY_LAST && Input()->KeyIsPressed(Key)); }; // Mio: touch Fly button
     const bool WKey=s_FlyKeys[0].Update(WFlyEnabled,Ready,Typing,KeyDown(g_Config.m_ClMioAutoFlyKey),g_Config.m_ClMioAutoFlyKeyMode,g_Config.m_ClMioAutoFlyKey,BackgroundChat);
     const bool FlyKey=WFlyEnabled && Ready && (m_WFlyTargetPinned || WKey);
 

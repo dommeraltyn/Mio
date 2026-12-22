@@ -326,7 +326,7 @@ MACRO_CONFIG_INT(ClZzBloom, cl_zz_bloom, 0, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT,
 MACRO_CONFIG_INT(ClZzBloomThreshold, cl_zz_bloom_threshold, 70, 0, 100, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Bloom brightness threshold")
 MACRO_CONFIG_INT(ClZzBloomIntensity, cl_zz_bloom_intensity, 60, 0, 200, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Bloom intensity")
 MACRO_CONFIG_INT(ClZzBloomPasses, cl_zz_bloom_passes, 5, 1, 6, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Bloom radius (blur passes)")
-MACRO_CONFIG_INT(ClMioMusicPlayer, cl_mio_music_player, 1, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Show the current system music track in game")
+MACRO_CONFIG_INT(ClMioMusicPlayer, cl_mio_music_player, 0, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Show the current system music track in game (in game always off)")
 MACRO_CONFIG_INT(ClMioMusicLyrics, cl_mio_music_lyrics, 0, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Fetch synced lyrics from LRCLIB and show words next to your tee")
 MACRO_CONFIG_INT(ClMioLyricsOffset, cl_mio_lyrics_offset, 0, -5000, 5000, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Lyrics timing adjustment in milliseconds; positive shows words earlier")
 MACRO_CONFIG_INT(ClMioLyricsSize, cl_mio_lyrics_size, 22, 12, 48, CFGFLAG_SAVE | CFGFLAG_CLIENT, "World lyrics font size")

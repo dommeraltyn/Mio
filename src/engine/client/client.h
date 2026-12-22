@@ -499,6 +499,7 @@ public:
 	static void Con_ManagedDummyDisconnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_ManagedDummySelect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_ManagedDummyStatus(IConsole::IResult *pResult, void *pUserData);
+	static void Con_ManagedDummyRespawn(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyConnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyDisconnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyResetInput(IConsole::IResult *pResult, void *pUserData);

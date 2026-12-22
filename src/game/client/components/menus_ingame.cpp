@@ -249,8 +249,12 @@ void CMenus::RenderDummyManager(CUIRect MainView)
 	{
 		const int Slot = m_DummyManagerPage * 3 + Row + 1;
 		if(Slot > MIO_DUMMY_LIMIT) break;
-		CUIRect Button;
+		CUIRect Button, Disc;
 		Panel.HSplitTop(46.f, &Button, &Panel);
+		// Mio: touch needs an explicit disconnect button — there is
+		// no right click on a phone. The X button always disconnects.
+		Button.VSplitRight(56.f, &Button, &Disc);
+		Disc.VSplitLeft(6.f, nullptr, &Disc);
 		CUIRect ProfileButton;
 		Button.VSplitRight(88.f, &Button, &ProfileButton);
 		ProfileButton.VSplitLeft(6.f, nullptr, &ProfileButton);
@@ -269,6 +273,9 @@ void CMenus::RenderDummyManager(CUIRect MainView)
 					      State == 1         ? Localize("Connecting") :
 								   Localize("Connect"));
 		const int Click = DoButton_Menu(&s_aDummies[Slot - 1], aLabel, Active, &Button, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT);
+		static CButtonContainer s_aDisc[63];
+		if(DoButton_Menu(&s_aDisc[Slot - 1], "X", 0, &Disc))
+			Client()->DummyManagerDisconnect(Slot);
 		if(Client()->DummyAllowed())
 		{
 			if(Click == 2)
@@ -298,10 +305,27 @@ void CMenus::RenderDummyManager(CUIRect MainView)
 	char aPage[48];
 	str_format(aPage, sizeof(aPage), "%d / %d", m_DummyManagerPage + 1, (MIO_DUMMY_LIMIT + 2) / 3);
 	Ui()->DoLabel(&Page, aPage, 16.f, TEXTALIGN_MC);
-	Panel.HSplitTop(14.f, nullptr, &Panel);
+	Panel.HSplitTop(6.f, nullptr, &Panel);
+	CUIRect QuickRow;
+	Panel.HSplitTop(30.f, &QuickRow, &Panel);
+	CUIRect RespawnButton, DiscAllButton;
+	QuickRow.VSplitLeft(QuickRow.w * 0.5f - 4.f, &RespawnButton, &DiscAllButton);
+	DiscAllButton.VSplitLeft(8.f, nullptr, &DiscAllButton);
+	static CButtonContainer s_RespawnDummy, s_DiscAllDummies;
+	if(DoButton_Menu(&s_RespawnDummy, Localize("Respawn active dummy"), 0, &RespawnButton))
+	{
+		const int ActiveSlot = Client()->DummyManagerActiveSlot();
+		Client()->DummyManagerRespawn(ActiveSlot >= 1 ? ActiveSlot : 1);
+	}
+	if(DoButton_Menu(&s_DiscAllDummies, Localize("Disconnect all"), 0, &DiscAllButton))
+	{
+		for(int Slot = 1; Slot <= MIO_DUMMY_LIMIT; ++Slot)
+			Client()->DummyManagerDisconnect(Slot);
+	}
+	Panel.HSplitTop(10.f, nullptr, &Panel);
 	CUIRect Help;
 	Panel.HSplitTop(40.f, &Help, &Panel);
-	Ui()->DoLabel(&Help, Localize("LMB: connect / select. RMB: disconnect. Profiles apply to one slot."), 11.f, TEXTALIGN_MC);
+	Ui()->DoLabel(&Help, Localize("LMB: connect / select. X / RMB: disconnect. Profiles apply to one slot."), 11.f, TEXTALIGN_MC);
 	const int WasEnabled = g_MioBots.m_SmartBlock;
 	DoButton_CheckBoxAutoVMarginAndSet(&g_MioBots.m_SmartBlock, Localize("Enable AI (dummies only)"), &g_MioBots.m_SmartBlock, &Panel, 24.f);
 	if(WasEnabled != g_MioBots.m_SmartBlock)
@@ -645,13 +669,8 @@ void CMenus::RenderGame(CUIRect MainView)
 		}
 	}
 
-	// The same animated player as the HUD, with playback and seeking enabled in ESC.
-    {
-        CUIRect MusicArea;MainView.Margin(10.f,&MusicArea);
-        const float Height=MusicWidget::Height(g_Config.m_ClMioMusicLyrics);
-        const float Scale=std::clamp(std::min({1.f,MusicArea.w/MusicWidget::Width,MusicArea.h/Height}),.5f,1.f);
-        GameClient()->m_MusicSMTC.RenderHudWidget(MusicArea.x,MusicArea.y,Scale,1.f,1.f,-1,-1,true);
-    }
+	// Mio: the music player widget in the pause menu is removed (user
+	// request — no music player while playing).
 }
 
 void CMenus::PopupConfirmDisconnect()

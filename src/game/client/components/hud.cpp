@@ -174,8 +174,9 @@ void CHud::RenderGameTimer()
 		const float Y = 2.0f;
 
 		// Timer + waves indicator (controls moved to ESC -> Game).
-		const auto Track = GameClient()->m_MusicSMTC.GetTrackInfo();
-		const bool Playing = Track.m_Available && Track.m_Playing;
+		// Mio: no music player during game (user request) — the track
+		// indicator next to the timer is disabled.
+		const bool Playing = false;
 		const float Gap = 6.0f;
 		const float BarW = 3.0f;
 		const float BarGap = 2.0f;

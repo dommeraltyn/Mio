@@ -496,7 +496,10 @@ void CMusicSMTC::ThreadMain(void *) {}
 
 void CMusicSMTC::OnRender()
 {
-	if(Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Menus.IsActive() ||
+	// Mio: no music player during game (user request) — the in-world
+	// lyrics overlay stays off entirely.
+	const bool MioMusicLyricsDisabled = true;
+	if(MioMusicLyricsDisabled || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Menus.IsActive() ||
 		g_Config.m_ClZzClickGui || g_Config.m_ClZzHudEditorActive || !g_Config.m_ClShowhud)
 	{
 		if(Client()->State() != IClient::STATE_ONLINE) m_WorldWords.Clear();

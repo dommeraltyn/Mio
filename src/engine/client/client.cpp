@@ -4562,6 +4562,13 @@ void CClient::Con_ManagedDummyStatus(IConsole::IResult *, void *pUserData)
 	p->m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/dummies", aBuf);
 }
 
+void CClient::Con_ManagedDummyRespawn(IConsole::IResult *pResult, void *pUserData)
+{
+	auto *p = static_cast<CClient *>(pUserData);
+	const int Slot = pResult->NumArguments() >= 1 ? pResult->GetInteger(0) : p->m_ActiveDummySlot;
+	p->DummyManagerRespawn(Slot);
+}
+
 void CClient::Con_DummyConnect(IConsole::IResult *pResult, void *pUserData)
 {
 	CClient *pSelf = (CClient *)pUserData;
@@ -5509,6 +5516,7 @@ void CClient::RegisterCommands()
 	m_pConsole->Register("mio_dummy_disconnect", "i[slot]", CFGFLAG_CLIENT, Con_ManagedDummyDisconnect, this, "Disconnect a dummy slot");
 	m_pConsole->Register("mio_dummy_select", "i[slot]", CFGFLAG_CLIENT, Con_ManagedDummySelect, this, "Select a connected dummy as the active partner");
 	m_pConsole->Register("mio_dummy_status", "", CFGFLAG_CLIENT, Con_ManagedDummyStatus, this, "Report actual dummy connections and active snapshot state");
+	m_pConsole->Register("mio_dummy_respawn", "?i[slot]", CFGFLAG_CLIENT, Con_ManagedDummyRespawn, this, "Respawn a connected dummy (default: the active dummy)");
 	m_pConsole->Register("dummy_connect", "", CFGFLAG_CLIENT, Con_DummyConnect, this, "Connect dummy");
 	m_pConsole->Register("dummy_disconnect", "", CFGFLAG_CLIENT, Con_DummyDisconnect, this, "Disconnect dummy");
 	m_pConsole->Register("dummy_reset", "", CFGFLAG_CLIENT, Con_DummyResetInput, this, "Reset dummy");

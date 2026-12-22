@@ -53,5 +53,15 @@ inline bool QueueHammerPress(int &Fire,int Previous,int Tick,int &LastTick,bool 
     LastTick=Tick;
     return true;
 }
+
+// Touch fly activation: the on-screen Fly button drives the same activation
+// path as the desktop key. The +mio_fly console command (bound to the touch
+// button) holds this flag while the finger is down; CGameClient checks it
+// before the real keyboard state, so hold and toggle key modes both work.
+inline bool &TouchFlyDown()
+{
+    static bool s_Down = false;
+    return s_Down;
+}
 }
 #endif

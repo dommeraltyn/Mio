@@ -368,6 +368,35 @@ jobs:
             exit 1
           fi
           echo "исключения C++ включены"
+          # --- ВСЕ ТАЙЛЫ/ДАННЫЕ: список DATA в CMakeLists = EXPECTED_DATA
+          # (только файлы апстрима). Всё, что форк кладёт в data/ рядом —
+          # mapres карт серверов, косметика Mio (data/mio/*.png),
+          # touch_controls.json — в список не попадает и в APK НЕ ЕДЕТ,
+          # поэтому на телефоне «грузятся не все тайлы». Дополняем DATA
+          # всем содержимым data/ на диске (идемпотентно, по маркеру).
+          python3 - <<'PYIO'
+          import io
+          p = 'CMakeLists.txt'
+          t = io.open(p, encoding='utf-8', errors='surrogateescape').read()
+          marker = '# Mio: pack the whole data/ tree (fork tiles, cosmetics, touch controls)'
+          if marker not in t:
+              idx = t.find('set_glob(DATA GLOB_RECURSE')
+              if idx < 0:
+                  raise SystemExit('ОШИБКА: в CMakeLists.txt нет set_glob(DATA ...)')
+              end = t.find('\n', idx)
+              line = t[idx:end]
+              add = line + '\n' + marker + '\n' + \
+                  'file(GLOB_RECURSE MIO_DATA_ALL "${PROJECT_SOURCE_DIR}/data/*")\n' + \
+                  'foreach(MIO_F ${MIO_DATA_ALL})\n' + \
+                  '  if(NOT "${MIO_F}" IN_LIST DATA)\n' + \
+                  '    list(APPEND DATA "${MIO_F}")\n' + \
+                  '  endif()\n' + \
+                  'endforeach()\n' + \
+                  'list(SORT DATA)\n'
+              t = t[:idx] + add + t[end + 1:]
+              io.open(p, 'w', encoding='utf-8', errors='surrogateescape', newline='\n').write(t)
+          print('CMakeLists: DATA дополнен всем data/ (все тайлы едут в APK)')
+          PYIO
           # --- java-пакет: build.sh переносит org/ddnet/client в целевой
           # пакет, но mv НЕ создаёт промежуточных каталогов (поймано на CI
           # Null, run 50487202981). Добавляем mkdir перед mv — идемпотентно.

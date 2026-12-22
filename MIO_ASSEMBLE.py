@@ -447,8 +447,6 @@ def reconcile_cmake(tree, base_dir=None):
     with open(cm, "w", encoding="utf-8", newline="\n") as f:
         f.write(txt)
     return removed, added, outside
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tree", default=".")
