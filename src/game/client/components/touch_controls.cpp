@@ -782,6 +782,9 @@ void CTouchControls::OnWindowResize()
 
 bool CTouchControls::OnTouchState(const std::vector<IInput::CTouchFingerState> &vTouchFingerStates)
 {
+	// Mio fly v13: the free-finger set is only valid for a frame that
+	// actually processed the finger states below.
+	m_vMioFreeFingers.clear();
 	if(!g_Config.m_ClTouchControls)
 		return false;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
@@ -1175,6 +1178,10 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 	{
 		Console()->ExecuteLineStroked(1, ACTION_COMMANDS[ActivateAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	}
+
+	// Mio fly v13: remember fingers that hit no button/joystick - the fly
+	// camera pans with these only (direct touch disabled keeps them free).
+	m_vMioFreeFingers = vRemainingTouchFingerStates;
 }
 
 void CTouchControls::ResetButtons()

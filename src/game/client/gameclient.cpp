@@ -2225,10 +2225,10 @@ void CGameClient::OnUpdate()
     if(FlyKey && !m_WFlyViewActive)
     {
         m_WFlyViewActive = true;
-        m_WFlyCamPos = m_LocalCharacterPos; // Отсоединяемся ровно от тушки
-        // Mio touch: прицел стартует у тушки — тушка замирает и ждёт, куда
-        // игрок поведёт прицел (без рывка в сторону старого прицела).
-        m_Controls.m_aMousePos[g_Config.m_ClDummy] = vec2(0.001f, 0.0f);
+        // Mio fly v13 (замещает v11 «прицел стартует у тушки — тушка замирает»):
+        // камера наблюдения стартует ровно от тушки: прицел-цель в центре —
+        // пара висит на месте, пока игрок не поведёт камеру.
+        m_WFlyCamPos = m_LocalCharacterPos; // v13: отсоединяемся ровно от тушки
     }
     else if(!FlyKey && m_WFlyViewActive)
     {
@@ -2259,9 +2259,9 @@ void CGameClient::OnUpdate()
     {
         m_SoloFlyController.Reset();
         m_SoloFlyViewActive = true;
+        // Mio fly v13 (замещает v11 «прицел стартует у тушки — как у W-fly»):
+        // камера наблюдения стартует от тушки (как у W-fly).
         m_WFlyCamPos = m_LocalCharacterPos;
-        // Mio touch: прицел стартует у тушки — как у W-fly.
-        m_Controls.m_aMousePos[g_Config.m_ClDummy] = vec2(0.001f, 0.0f);
     }
     else if(!SoloKey && m_SoloFlyViewActive)
     {
@@ -2278,17 +2278,14 @@ void CGameClient::OnUpdate()
     IInput::ECursorType CursorType = Input()->CursorRelative(&x, &y);
     if(CursorType != IInput::CURSOR_NONE)
     {
-                // Mio touch: обычный полёт ведётся прицелом — курсор идёт
-                // в игру как обычно, камера едет с тушкой. Отсоединённая
-                // свободная камера осталась только у mio_wfly_target.
-                if((m_WFlyViewActive || m_SoloFlyViewActive) && m_WFlyTargetPinned)
+                // Mio fly v13 (замещает v11 «обычный полёт ведётся прицелом», когда
+                // свободная камера осталась только у mio_wfly_target): наблюдение
+                // теперь у всех — мышь двигает свободную камеру при любом полёте;
+                // тушки остаются в игре и летят к прицелу-цели.
+                if(m_WFlyViewActive || m_SoloFlyViewActive)
                 {
-                        // Двигаем свободную камеру
-                        {
-                            m_WFlyCamPos.x += x * 2.5f;
-                            m_WFlyCamPos.y += y * 2.5f;
-                        }
-                        
+                        m_WFlyCamPos.x += x * 2.5f;
+                        m_WFlyCamPos.y += y * 2.5f;
                         // Жестко фиксируем игровой прицел в центре камеры (он не будет двигаться за Мейном)
                         m_Controls.m_aMousePos[g_Config.m_ClDummy] = m_WFlyCamPos - m_LocalCharacterPos;
                 }
@@ -2364,6 +2361,39 @@ void CGameClient::OnUpdate()
                 {
                         Input()->ClearTouchDeltas();
                         TouchHandled = true;
+                }
+        }
+
+        // Mio fly v13: камера наблюдения едет ТОЛЬКО от явного ввода игрока
+        // и никогда не двигается сама:
+        //   - удержание движения (джойстик / +left +right +jump +hook) едет
+        //     камеру всё время, пока держишь — каждый раз, без «одного раза»;
+        //   - палец, тянутый по свободному экрану (не на кнопке и не на
+        //     джойстике), панорамирует камеру, как спектатор-камера.
+        if((m_WFlyViewActive || m_SoloFlyViewActive) && !Typing)
+        {
+                vec2 FlyMove(0.0f, 0.0f);
+                const auto &FlyIn = m_Controls.m_aInputData[g_Config.m_ClDummy];
+                const float FlySpeed = 620.0f * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
+                FlyMove.x += FlyIn.m_Direction * FlySpeed;
+                FlyMove.y += (int(FlyIn.m_Hook != 0) - int(FlyIn.m_Jump != 0)) * FlySpeed;
+                if(g_Config.m_ClTouchControls)
+                {
+                        const auto &vFlyFreeFingers = m_TouchControls.MioFreeFingers();
+                        if(!vFlyFreeFingers.empty())
+                        {
+                                vec2 FlyWorldScreen;
+                                Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), m_Camera.m_Zoom, &FlyWorldScreen.x, &FlyWorldScreen.y);
+                                for(const IInput::CTouchFingerState &FlyTouch : vFlyFreeFingers)
+                                        FlyMove += FlyTouch.m_Delta * FlyWorldScreen;
+                        }
+                }
+                if(FlyMove.x != 0.0f || FlyMove.y != 0.0f)
+                {
+                        m_WFlyCamPos += FlyMove;
+                        // прицел-цель не улетает за пределы карты
+                        m_WFlyCamPos.x = std::clamp(m_WFlyCamPos.x, -201.0f * 32.0f, (Collision()->GetWidth() + 201.0f) * 32.0f);
+                        m_WFlyCamPos.y = std::clamp(m_WFlyCamPos.y, -201.0f * 32.0f, (Collision()->GetHeight() + 201.0f) * 32.0f);
                 }
         }
 
@@ -3727,19 +3757,10 @@ bool CGameClient::UpdateMioFlyInputs(CNetObj_PlayerInput &Main, CNetObj_PlayerIn
     CMioFlyController::SRequest Request;
     Request.m_MainId = MainId;
     Request.m_DummyId = DummyId;
-    // Mio touch: прицел — штурвал. Пара летит по направлению прицела
-    // игрока; прицел рядом с тушкой (мёртвая зона) — висим на месте.
-    vec2 FlyGoal = m_LocalCharacterPos;
-    if(m_WFlyTargetPinned)
-        FlyGoal = m_WFlyCamPos;
-    else
-    {
-        const vec2 AimOff = m_Controls.m_aMousePos[g_Config.m_ClDummy];
-        const float AimLen = length(AimOff);
-        if(AimLen > 70.0f)
-            FlyGoal += AimOff / AimLen * std::clamp(AimLen * 1.2f, 80.0f, 380.0f);
-    }
-    Request.m_Goal = FlyGoal;
+    // Mio fly v13 (замещает v11 «прицел — штурвал. Пара летит по прицелу»):
+    // автопилот ведёт пару к прицелу-цели (камере наблюдения); сама
+    // камера едет только от ввода игрока.
+    Request.m_Goal = m_WFlyCamPos;
     Request.m_Technique = g_Config.m_ClZzWFlyTechnique;
     Request.m_Copy = g_Config.m_ClZzWFlyMode == 1;
     Request.m_Triple = g_Config.m_ClZzAutoFlyTripleFly && !g_Config.m_ClMioChainFly;
@@ -3824,19 +3845,11 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
                 return Size;
     if(m_SoloFlyViewActive)
     {
-        vec2 SoloGoal = m_LocalCharacterPos;
-        if(m_WFlyTargetPinned)
-            SoloGoal = m_WFlyCamPos;
-        else
-        {
-            // Mio touch: прицел — штурвал (та же логика, что у W-fly).
-            const vec2 AimOff = m_Controls.m_aMousePos[g_Config.m_ClDummy];
-            const float AimLen = length(AimOff);
-            if(AimLen > 70.0f)
-                SoloGoal += AimOff / AimLen * std::clamp(AimLen * 1.2f, 80.0f, 380.0f);
-        }
+        // Mio fly v13 (замещает v11 «прицел — штурвал (та же логика, что у W-fly)»):
+        // соло-полёт тоже ведётся прицелом-целью (камерой наблюдения).
+        const vec2 SoloFlyGoal = m_WFlyCamPos;
         if(m_SoloFlyController.Step(m_RegularPredictedWorld, m_Snap.m_LocalClientId,
-            Client()->PredGameTick(g_Config.m_ClDummy), m_SoloFlyMode, SoloGoal, *pInput))
+            Client()->PredGameTick(g_Config.m_ClDummy), m_SoloFlyMode, SoloFlyGoal, *pInput))
         {
             // Preserve the generated fire counter so release and mode changes are clean.
             m_Controls.m_aInputData[g_Config.m_ClDummy].m_Fire = pInput->m_Fire;
@@ -6955,10 +6968,13 @@ void CGameClient::OnRender()
             for(int Id:m_aLocalIds) if(Id>=0 && Id<MAX_CLIENTS && m_aClients[Id].m_pSkinInfo) m_aClients[Id].UpdateSkinInfo();
         }
 
-        // Mio touch: прицел не привязываем к камере — им ведёт игрок;
-        // жёсткая привязка осталась только у прицепленной цели.
-        if((m_WFlyViewActive || m_SoloFlyViewActive) && m_WFlyTargetPinned)
-        m_Controls.m_aMousePos[g_Config.m_ClDummy] = m_WFlyCamPos - m_LocalCharacterPos;
+        // Mio fly v13 (замещает v11 «прицел не привязываем к камере — им ведёт игрок»):
+        // прицел тушки смотрит на прицел-цель (центр камеры); автопилот
+        // всё равно ведёт пару сам, это только визуал.
+        if(m_WFlyViewActive || m_SoloFlyViewActive)
+        {
+                m_Controls.m_aMousePos[g_Config.m_ClDummy] = m_WFlyCamPos - m_LocalCharacterPos;
+        }
 
         const ColorRGBA ClearColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClOverlayEntities ? g_Config.m_ClBackgroundEntitiesColor : g_Config.m_ClBackgroundColor));
         Graphics()->Clear(ClearColor.r, ClearColor.g, ClearColor.b);
@@ -7044,9 +7060,10 @@ void CGameClient::OnRender()
     m_Camera.UpdateCamera();
 
     // --- FLIGHT CAMERA OVERRIDE ---
-        // Mio touch: камера остаётся на тушке, прицел ведёт игрок. Жёсткий
-        // центр камеры — только у прицепленной цели (mio_wfly_target).
-        if(m_WFlyTargetPinned && g_Config.m_ClZzWFlyEnabled && m_WFlyViewActive)
+        // Mio fly v13 (замещает v11 «камера остаётся на тушке, прицел ведёт игрок»):
+        // наблюдение — жёсткий центр камеры = прицел-цель при любом полёте;
+        // тушки остаются в игре, автопилот ведёт пару к ней.
+        if((g_Config.m_ClZzWFlyEnabled && m_WFlyViewActive) || m_SoloFlyViewActive)
         {
                 m_Camera.m_Center = m_WFlyCamPos;
                 // Обновляем курсор ПОСЛЕ UpdatePositions — без задержки кадра
@@ -7177,8 +7194,9 @@ void CGameClient::OnRender()
         const ColorRGBA FlyHighlight = g_Config.m_ClMioTeeGlint ? color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMioGlintColor, true)) : FlyPalette.m_AccentAlt;
         // Attach the indicator to the displayed tee, using the same world projection.
         vec2 Start = m_aClients[m_Snap.m_LocalClientId].m_RenderPos;
-        // Mio touch: верёвка указывает на точку под прицелом.
-        vec2 End   = m_WFlyTargetPinned ? m_WFlyCamPos : m_LocalCharacterPos + m_Controls.m_aMousePos[g_Config.m_ClDummy];
+        // Mio fly v13 (замещает v11 «верёвка указывает на точку под прицелом»):
+        // верёвка — от тушки к прицелу-цели (куда летит автопилот).
+        vec2 End   = m_WFlyCamPos; // Mio fly v13: конец верёвки = прицел-цель
 
         const float Dist = distance(Start, End);
         if(Dist > 4.0f)
@@ -7235,6 +7253,34 @@ void CGameClient::OnRender()
                 Graphics()->DrawCircle(End.x, End.y, 4.0f, 16);
                 Graphics()->QuadsEnd();
         }
+
+                // Mio fly v13: прицел-цель — крест и пульсирующая точка там,
+                // куда автопилот ведёт пару. Виден всегда, даже когда тушки
+                // за краем экрана, — наблюдение всегда знает, куда летит.
+                {
+                        Graphics()->TextureClear();
+                        Graphics()->LinesBegin();
+                        const vec2 aFlyCross[8] = {
+                                End + vec2(-26.0f, 0.0f), End + vec2(-10.0f, 0.0f),
+                                End + vec2(10.0f, 0.0f), End + vec2(26.0f, 0.0f),
+                                End + vec2(0.0f, -26.0f), End + vec2(0.0f, -10.0f),
+                                End + vec2(0.0f, 10.0f), End + vec2(0.0f, 26.0f)};
+                        const IGraphics::CLineItem aFlyCrossLines[4] = {
+                                IGraphics::CLineItem(aFlyCross[0].x, aFlyCross[0].y, aFlyCross[1].x, aFlyCross[1].y),
+                                IGraphics::CLineItem(aFlyCross[2].x, aFlyCross[2].y, aFlyCross[3].x, aFlyCross[3].y),
+                                IGraphics::CLineItem(aFlyCross[4].x, aFlyCross[4].y, aFlyCross[5].x, aFlyCross[5].y),
+                                IGraphics::CLineItem(aFlyCross[6].x, aFlyCross[6].y, aFlyCross[7].x, aFlyCross[7].y)};
+                        Graphics()->SetColor(FlyHighlight.WithAlpha(0.95f));
+                        Graphics()->LinesDraw(aFlyCrossLines, 4);
+                        Graphics()->LinesEnd();
+                        Graphics()->QuadsBegin();
+                        const float FlyPulse = 10.0f + sinf(Client()->LocalTime() * 3.2f) * 2.5f;
+                        Graphics()->SetColor(FlyHighlight.WithAlpha(0.30f));
+                        Graphics()->DrawCircle(End.x, End.y, FlyPulse, 24);
+                        Graphics()->SetColor(FlyHighlight.WithAlpha(0.90f));
+                        Graphics()->DrawCircle(End.x, End.y, 5.0f, 16);
+                        Graphics()->QuadsEnd();
+                }
 
                 // ── WFLY HUD: плашка "Одинаково по x" + индикатор состояния ──
                 // Рисуем в экранных координатах над прицелом (центр WFly-камеры).

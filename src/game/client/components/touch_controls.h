@@ -67,6 +67,10 @@ public:
 		m_EditingChanges = true;
 	}
 	bool IsEditingActive() const { return m_EditingActive; }
+	// Mio fly v13: fingers that hit no touch button/joystick this frame
+	// (direct touch disabled) - the fly observation camera pans only with
+	// these, so UI fingers never throw the flight camera sideways.
+	const std::vector<IInput::CTouchFingerState> &MioFreeFingers() const { return m_vMioFreeFingers; }
 	void SetEditingActive(bool EditingActive) { m_EditingActive = EditingActive; }
 	bool HasEditingChanges() const { return m_EditingChanges; }
 	void SetEditingChanges(bool EditingChanges) { m_EditingChanges = EditingChanges; }
@@ -561,6 +565,8 @@ private:
 	 * are stored until they are released so they do not activate direct touch input or touch buttons anymore.
 	 */
 	std::vector<IInput::CTouchFinger> m_vStaleFingers;
+	// Mio fly v13: free (UI-unconsumed) finger states of the last frame.
+	std::vector<IInput::CTouchFingerState> m_vMioFreeFingers;
 
 	/**
 	 * Whether editing mode is currently active.

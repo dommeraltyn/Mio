@@ -308,8 +308,9 @@ namespace
 					const int Tile = World.Collision()->GetTileIndex(Index), Front = World.Collision()->GetFrontTileIndex(Index);
 					if(Tile == TILE_DFREEZE || Tile == TILE_LFREEZE || Front == TILE_DFREEZE || Front == TILE_LFREEZE) break;
 					int Width = 0;
-					while(Width <= 36 && FreezePrediction::At(World, R.m_MainId, Point + vec2(Side * Width, 0))) Width += 2;
-					if(Width > 34 || Side * (MP.x - X) <= Width) break;
+					// Mio v13: same widened strip limit as the column crossing.
+					while(Width <= 64 && FreezePrediction::At(World, R.m_MainId, Point + vec2(Side * Width, 0))) Width += 2;
+					if(Width > 62 || Side * (MP.x - X) <= Width) break;
 					Flight.m_SettingUp = false;
 					Flight.m_AledStage = 4;
 					Flight.m_AledTicks = 0;
@@ -346,10 +347,13 @@ namespace
 			{
 				// Aled is a native-physics rollout with a stationary, unfrozen base.
 				// Only ordinary, single-tile freeze strips are deliberate crossings.
-				if(!Flight.m_AledStage && !Frozen(pM) && !Frozen(pD) && std::abs(R.m_Goal.x - MP.x) > 48)
+				// Mio v13: arm the crossing whenever the pair is actually travelling
+				// toward the strip (the goal must lie at/beyond its near edge) and
+				// scan further ahead so the base settles BEFORE the tee arrives.
+				if(!Flight.m_AledStage && !Frozen(pM) && !Frozen(pD) && std::abs(R.m_Goal.x - MP.x) > 12)
 				{
 					const int Side = R.m_Goal.x > MP.x ? 1 : -1;
-					for(int Offset = 4; Offset <= 96; Offset += 4)
+					for(int Offset = 4; Offset <= 160; Offset += 4)
 					{
 						const vec2 Point = MP + vec2(Side * Offset, 0);
 						if(!FreezePrediction::At(World, R.m_MainId, Point))
@@ -359,9 +363,15 @@ namespace
 						if(Tile == TILE_DFREEZE || Tile == TILE_LFREEZE || Front == TILE_DFREEZE || Front == TILE_LFREEZE)
 							break;
 						int Width = 0;
-						while(Width <= 36 && FreezePrediction::At(World, R.m_MainId, Point + vec2(Side * Width, 0)))
+						// Mio v13: strips up to 4 tiles are crossed as well; every push
+						// stays verified by RescueWillWork, wider strips just repeat
+						// the freeze-cycle rescue instead of giving up.
+						while(Width <= 64 && FreezePrediction::At(World, R.m_MainId, Point + vec2(Side * Width, 0)))
 							Width += 2;
-						if(Width > 34 || FreezePrediction::At(World, R.m_DummyId, DP))
+						if(Width > 62 || FreezePrediction::At(World, R.m_DummyId, DP))
+							break;
+						// cross only when the goal is at/beyond the strip near edge
+						if(Side * (R.m_Goal.x - (Point.x - Side * 2)) < -8)
 							break;
 						Flight.m_AledStage = 1;
 						Flight.m_AledTicks = 0;
@@ -394,9 +404,11 @@ namespace
 					}
 					if(Flight.m_AledStage == 2)
 					{
-						// Keep the rescuer still. Do not spend its hammer reload while
-						// the upper tee is still inside freeze and would refreeze.
-						Dummy.m_Direction = std::abs(DV.x) > .5f ? (DV.x > 0 ? -1 : 1) : 0;
+						// Mio v13: keep the rescuer still while the upper tee is in
+						// hammer reach (do not spend the reload early); when it froze
+						// deeper in the strip, the rescuer walks to the strip edge
+						// instead of waiting for the whole freeze to expire.
+						Dummy.m_Direction = (Dist <= 62.f || Frozen(pD)) ? (std::abs(DV.x) > .5f ? (DV.x > 0 ? -1 : 1) : 0) : Steer(Flight.m_Near - DP.x, DV.x, std::min(DS, 3.f), DA);
 						Main.m_Direction = Side;
 						if(pM->m_FreezeTime > 0 && UpperClear && LowerClear && (Dist <= 64.f) && !Frozen(pD) && pD->GetReloadTimer() == 0 && RescueWillWork(World, R.m_MainId, R.m_DummyId, Main, Dummy))
 							Fire(Dummy, true);
@@ -459,8 +471,16 @@ namespace
 					}
 					if(Flight.m_AledStage == 4)
 						Flight.m_AledTicks = 0;
-					else if(Flight.m_AledTicks > 90)
+					else if(Flight.m_AledTicks > 260)
+					{
+						// Mio v13: ride out a whole freeze cycle (180 ticks) plus the
+						// rescue swing; and ALWAYS zero the counter together with the
+						// stage - the same field doubles as the role-swap counter in
+						// Step(), a large leftover forced an instant mid-flight swap
+						// right after a timed-out crossing (aled worked only once).
 						Flight.m_AledStage = 0;
+						Flight.m_AledTicks = 0;
+					}
 				}
 			}
 		}
