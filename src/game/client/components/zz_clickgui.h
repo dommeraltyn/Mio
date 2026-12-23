@@ -252,6 +252,14 @@ private:
     void DrawLiquidGlassRect(float X, float Y, float W, float H, const ColorRGBA &BaseColor, const ColorRGBA &AccentColor, float Radius, float BorderWidth = 1.2f, const ColorRGBA &BorderColor = ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), float RimIntensity = 0.85f, float GlassVolume = 0.90f);
     void DrawShaderShadow(float X, float Y, float W, float H, float Radius, float ShadowSize, float ShadowAlpha);
 
+    // Mio phone: always-available on-screen buttons (left edge, vertically
+    // centered): open the ClickGUI and toggle the fly function with one
+    // tap, in any control mode (touch, mouse, gamepad).
+    void MioRenderTouchButtons();
+    bool MioTouchButton(const char *pLabel, float Y, float Size, bool Active, bool &WasPressed, bool AnyPressed, const vec2 &MousePx);
+    bool m_TouchFlyBtnPressed = false;
+    bool m_TouchGuiBtnPressed = false;
+
     float m_aaArrowAnim[NUM_PANELS][MAX_PANEL_ROWS] = {};
     void HandleSearchPanelRightClick(vec2 Pos);
     void DrawHsvWheel(vec2 Center, float Radius, float DrawAlpha, int &TargetPacked, bool &DraggingFlag);

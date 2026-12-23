@@ -84,6 +84,15 @@ private:
 	std::vector<std::string> m_vCandidates;
 	int m_CandidateSelectedIndex;
 
+	// Mio: soft keyboard state tracking. SDL reports the on-screen
+	// keyboard state asynchronously on Android (it lags several frames
+	// behind SDL_StartTextInput), so keep our own request state instead
+	// of toggling text input every frame - that made the keyboard
+	// constantly flicker while typing in the console.
+	bool m_TextInputRequested = false;
+	int64_t m_TextInputRequestedNs = 0;
+	int64_t m_LastScreenKeyboardForce = 0;
+
 	// events
 	std::vector<CEvent> m_vInputEvents;
 	int64_t m_LastUpdate;

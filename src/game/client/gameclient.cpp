@@ -1413,18 +1413,6 @@ void CGameClient::OnConsoleInit()
 
         // add basic console commands
         Console()->Register("team", "i[team-id]", CFGFLAG_CLIENT, ConTeam, this, "Switch team");
-        // Mio phone: auto fly - one tap moves the player to spectators
-        // (free view) and the touch camera flies like with a mouse on PC.
-        Console()->Register("mio_spec_fly", "?i[0-1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
-            auto *p = static_cast<CGameClient *>(pUserData);
-            const bool Enable = pResult->NumArguments() >= 1 ? pResult->GetInteger(0) != 0 : g_Config.m_ClMioSpecFly == 0;
-            g_Config.m_ClMioSpecFly = Enable ? 1 : 0;
-            p->m_MioSpecFlySwitched = false;
-            p->m_MioSpecFlyFreeView = 0;
-            char aBuf[128];
-            str_format(aBuf, sizeof(aBuf), "auto fly %s", Enable ? "on: switching to spectators, drag the aim joystick to fly" : "off");
-            p->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/fly", aBuf);
-        }, this, "Auto fly: on = instantly spectate (free view) and fly with the touch camera; off = return to the game");
         Console()->Register("mio_wfly_target", "ff[x y]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pData) {
             auto *p = static_cast<CGameClient *>(pData);
             if(p->Client()->State() != IClient::STATE_ONLINE || !p->Client()->DummyConnected()) return;
@@ -2217,34 +2205,6 @@ void CGameClient::OnUpdate()
 
     HandleLanguageChanged();
 
-        // --- MIO PHONE AUTO FLY ---
-        // Включил функцию - сразу в спектаторы со свободной камерой:
-        // летать можно тач-прицелом (touch controls сами панорамируют
-        // камеру в спектаторе, как мышь на ПК). Выключил - вернёмся в
-        // игру, если переключали сами. Latch-и не дают спамить сменой
-        // команды каждый тик.
-        if(Client()->State() == IClient::STATE_ONLINE && g_Config.m_ClMioSpecFly)
-        {
-                if(!m_Snap.m_SpecInfo.m_Active && m_Snap.m_pLocalCharacter && !m_MioSpecFlySwitched)
-                {
-                        SendSwitchTeam(TEAM_SPECTATORS);
-                        m_MioSpecFlySwitched = true;
-                        m_MioSpecFlyFreeView = 0;
-                }
-                if(m_Snap.m_SpecInfo.m_Active && m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW && m_MioSpecFlyFreeView == 0)
-                {
-                        m_Spectator.Spectate(SPEC_FREEVIEW);
-                        m_MioSpecFlyFreeView = 1;
-                }
-        }
-        else if(m_MioSpecFlySwitched)
-        {
-                m_MioSpecFlySwitched = false;
-                m_MioSpecFlyFreeView = 0;
-                if(Client()->State() == IClient::STATE_ONLINE && !m_Snap.m_pLocalCharacter)
-                        SendSwitchTeam(0); // вернуться в игру
-        }
-
         // --- WFLY TOGGLE ---
     const int SoloMode = g_Config.m_ClMioJetFly ? CMioSoloFly::JET : g_Config.m_ClMioHookRide ? CMioSoloFly::HOOK : CMioSoloFly::OFF;
     bool WFlyEnabled = g_Config.m_ClZzWFlyEnabled != 0 && SoloMode == CMioSoloFly::OFF;
@@ -2260,7 +2220,7 @@ void CGameClient::OnUpdate()
     static MioInputActions::CFlyActivation s_FlyKeys[3];
     const auto KeyDown=[&](int Key) { return MioInputActions::TouchFlyDown() || (Key>KEY_UNKNOWN && Key<KEY_LAST && Input()->KeyIsPressed(Key)); }; // Mio: touch Fly button
     const bool WKey=s_FlyKeys[0].Update(WFlyEnabled,Ready,Typing,KeyDown(g_Config.m_ClMioAutoFlyKey),g_Config.m_ClMioAutoFlyKeyMode,g_Config.m_ClMioAutoFlyKey,BackgroundChat);
-    const bool FlyKey=WFlyEnabled && Ready && (m_WFlyTargetPinned || WKey);
+    const bool FlyKey=WFlyEnabled && Ready && (m_WFlyTargetPinned || WKey || g_Config.m_ClMioAutoFlyAlways != 0);
 
     if(FlyKey && !m_WFlyViewActive)
     {
@@ -2291,7 +2251,7 @@ void CGameClient::OnUpdate()
         !m_Snap.m_SpecInfo.m_Active && !m_aClients[m_Snap.m_LocalClientId].m_Paused;
     const bool JetKey=s_FlyKeys[1].Update(SoloMode==CMioSoloFly::JET,SoloReady,Typing,KeyDown(g_Config.m_ClMioJetFlyKey),g_Config.m_ClMioJetFlyKeyMode,g_Config.m_ClMioJetFlyKey,BackgroundChat);
     const bool HookKey=s_FlyKeys[2].Update(SoloMode==CMioSoloFly::HOOK,SoloReady,Typing,KeyDown(g_Config.m_ClMioHookRideKey),g_Config.m_ClMioHookRideKeyMode,g_Config.m_ClMioHookRideKey,BackgroundChat);
-    const bool SoloKey=SoloReady && (JetKey || HookKey);
+    const bool SoloKey=SoloReady && (JetKey || HookKey || (g_Config.m_ClMioAutoFlyAlways != 0 && SoloMode != CMioSoloFly::OFF));
     if(SoloKey && (!m_SoloFlyViewActive || m_SoloFlyMode != SoloMode))
     {
         m_SoloFlyController.Reset();
@@ -2337,6 +2297,19 @@ void CGameClient::OnUpdate()
         
         // handle touch events
         const std::vector<IInput::CTouchFingerState> &vTouchFingerStates = Input()->TouchFingerStates();
+        // Mio: свободная камера полёта на таче — палец двигает цель
+        // полёта (как мышь на ПК), тушки летят к камере.
+        if(m_WFlyViewActive || m_SoloFlyViewActive)
+        {
+                for(const IInput::CTouchFingerState &FlyTouch : vTouchFingerStates)
+                {
+                        if(!m_WFlyTargetPinned)
+                        {
+                                m_WFlyCamPos.x += FlyTouch.m_Delta.x * 1000.0f;
+                                m_WFlyCamPos.y += FlyTouch.m_Delta.y * 1000.0f;
+                        }
+                }
+        }
         bool TouchHandled = false;
 
         int64_t Start = time_get();

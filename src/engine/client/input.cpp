@@ -343,6 +343,8 @@ void CInput::StartTextInput()
 {
 	// enable system messages for IME
 	SDL_EventState(SDL_SYSWMEVENT, SDL_ENABLE);
+	m_TextInputRequested = true;
+	m_TextInputRequestedNs = time_get_nanoseconds();
 	SDL_StartTextInput();
 }
 
@@ -351,6 +353,8 @@ void CInput::StopTextInput()
 	SDL_StopTextInput();
 	// disable system messages for performance
 	SDL_EventState(SDL_SYSWMEVENT, SDL_DISABLE);
+	m_TextInputRequested = false;
+	m_TextInputRequestedNs = 0;
 	m_CompositionString = "";
 	m_CompositionCursor = 0;
 	m_vCandidates.clear();
@@ -363,17 +367,23 @@ void CInput::EnsureScreenKeyboardShown()
 	{
 		return;
 	}
-	// Mio phone fix: on Android the shown-flag lags behind the real
-	// keyboard while it is opening, and the unconditional Stop/Start
-	// pair hid and re-showed the keyboard over and over - it blinked
-	// and swallowed taps. Force the keyboard up at most twice a second.
-	static int64_t s_LastShowForce = 0;
-	const int64_t Now = time_get();
-	if(s_LastShowForce != 0 && Now - s_LastShowForce < time_freq() / 2)
+	// Mio phone fix v2: on Android the shown-flag is asynchronous -
+	// right after SDL_StartTextInput the keyboard needs a few frames
+	// to appear and SDL_IsScreenKeyboardShown keeps returning false
+	// until then. Toggling Stop/Start during that window makes the
+	// keyboard hide and re-open in a tight loop (it flickered and
+	// swallowed taps in the console). Never toggle while text input
+	// is already requested, and rate-limit any forced toggles.
+	const int64_t Now = time_get_nanoseconds();
+	constexpr int64_t Cooldown = 2500000000LL; // 2.5 seconds
+	const int64_t Reference = m_TextInputRequested ? m_TextInputRequestedNs : m_LastScreenKeyboardForce;
+	if(Reference != 0 && Now - Reference < Cooldown)
 	{
 		return;
 	}
-	s_LastShowForce = Now;
+	m_LastScreenKeyboardForce = Now;
+	m_TextInputRequestedNs = Now;
+	m_TextInputRequested = true;
 	SDL_StopTextInput();
 	SDL_StartTextInput();
 }
