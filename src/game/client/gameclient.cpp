@@ -7354,6 +7354,7 @@ void CGameClient::MioDummyWatchdog()
                 return;
         }
         m_MioDummyWatchStage = 4; // the dummy tee is alive in the world
+}
 
 int CGameClient::LastRaceTick() const
 {

@@ -221,6 +221,12 @@ public:
 	virtual int DummyManagerClientId(int Slot) const = 0;
 	virtual bool DummyManagerPreviewCharacter(int Slot, int Id, CNetObj_Character &Current, CNetObj_Character &Previous) const { return false; }
 	virtual void DummyConnect() = 0;
+
+	// Mio phone: redo the dummy handshake from the game client
+	// watchdog when a connected dummy never joins (touch users have
+	// no tooltips to notice silently lost joins). Empty default body
+	// keeps any other IClient implementation compiling.
+	virtual void MioRetryDummyHandshake() {}
 	virtual bool DummyConnected() const = 0;
 	virtual bool DummyConnecting() const = 0;
 	virtual bool DummyConnectingDelayed() const = 0;
