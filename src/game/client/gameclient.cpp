@@ -2226,6 +2226,9 @@ void CGameClient::OnUpdate()
     {
         m_WFlyViewActive = true;
         m_WFlyCamPos = m_LocalCharacterPos; // Отсоединяемся ровно от тушки
+        // Mio touch: прицел стартует у тушки — тушка замирает и ждёт, куда
+        // игрок поведёт прицел (без рывка в сторону старого прицела).
+        m_Controls.m_aMousePos[g_Config.m_ClDummy] = vec2(0.001f, 0.0f);
     }
     else if(!FlyKey && m_WFlyViewActive)
     {
@@ -2257,6 +2260,8 @@ void CGameClient::OnUpdate()
         m_SoloFlyController.Reset();
         m_SoloFlyViewActive = true;
         m_WFlyCamPos = m_LocalCharacterPos;
+        // Mio touch: прицел стартует у тушки — как у W-fly.
+        m_Controls.m_aMousePos[g_Config.m_ClDummy] = vec2(0.001f, 0.0f);
     }
     else if(!SoloKey && m_SoloFlyViewActive)
     {
@@ -2273,10 +2278,12 @@ void CGameClient::OnUpdate()
     IInput::ECursorType CursorType = Input()->CursorRelative(&x, &y);
     if(CursorType != IInput::CURSOR_NONE)
     {
-                if(m_WFlyViewActive || m_SoloFlyViewActive)
+                // Mio touch: обычный полёт ведётся прицелом — курсор идёт
+                // в игру как обычно, камера едет с тушкой. Отсоединённая
+                // свободная камера осталась только у mio_wfly_target.
+                if((m_WFlyViewActive || m_SoloFlyViewActive) && m_WFlyTargetPinned)
                 {
                         // Двигаем свободную камеру
-                        if(!m_WFlyTargetPinned)
                         {
                             m_WFlyCamPos.x += x * 2.5f;
                             m_WFlyCamPos.y += y * 2.5f;
@@ -2297,19 +2304,6 @@ void CGameClient::OnUpdate()
         
         // handle touch events
         const std::vector<IInput::CTouchFingerState> &vTouchFingerStates = Input()->TouchFingerStates();
-        // Mio: свободная камера полёта на таче — палец двигает цель
-        // полёта (как мышь на ПК), тушки летят к камере.
-        if(m_WFlyViewActive || m_SoloFlyViewActive)
-        {
-                for(const IInput::CTouchFingerState &FlyTouch : vTouchFingerStates)
-                {
-                        if(!m_WFlyTargetPinned)
-                        {
-                                m_WFlyCamPos.x += FlyTouch.m_Delta.x * 1000.0f;
-                                m_WFlyCamPos.y += FlyTouch.m_Delta.y * 1000.0f;
-                        }
-                }
-        }
         bool TouchHandled = false;
 
         int64_t Start = time_get();
@@ -3733,7 +3727,19 @@ bool CGameClient::UpdateMioFlyInputs(CNetObj_PlayerInput &Main, CNetObj_PlayerIn
     CMioFlyController::SRequest Request;
     Request.m_MainId = MainId;
     Request.m_DummyId = DummyId;
-    Request.m_Goal = m_WFlyCamPos;
+    // Mio touch: прицел — штурвал. Пара летит по направлению прицела
+    // игрока; прицел рядом с тушкой (мёртвая зона) — висим на месте.
+    vec2 FlyGoal = m_LocalCharacterPos;
+    if(m_WFlyTargetPinned)
+        FlyGoal = m_WFlyCamPos;
+    else
+    {
+        const vec2 AimOff = m_Controls.m_aMousePos[g_Config.m_ClDummy];
+        const float AimLen = length(AimOff);
+        if(AimLen > 70.0f)
+            FlyGoal += AimOff / AimLen * std::clamp(AimLen * 1.2f, 80.0f, 380.0f);
+    }
+    Request.m_Goal = FlyGoal;
     Request.m_Technique = g_Config.m_ClZzWFlyTechnique;
     Request.m_Copy = g_Config.m_ClZzWFlyMode == 1;
     Request.m_Triple = g_Config.m_ClZzAutoFlyTripleFly && !g_Config.m_ClMioChainFly;
@@ -3812,8 +3818,19 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
                 return Size;
     if(m_SoloFlyViewActive)
     {
+        vec2 SoloGoal = m_LocalCharacterPos;
+        if(m_WFlyTargetPinned)
+            SoloGoal = m_WFlyCamPos;
+        else
+        {
+            // Mio touch: прицел — штурвал (та же логика, что у W-fly).
+            const vec2 AimOff = m_Controls.m_aMousePos[g_Config.m_ClDummy];
+            const float AimLen = length(AimOff);
+            if(AimLen > 70.0f)
+                SoloGoal += AimOff / AimLen * std::clamp(AimLen * 1.2f, 80.0f, 380.0f);
+        }
         if(m_SoloFlyController.Step(m_RegularPredictedWorld, m_Snap.m_LocalClientId,
-            Client()->PredGameTick(g_Config.m_ClDummy), m_SoloFlyMode, m_WFlyCamPos, *pInput))
+            Client()->PredGameTick(g_Config.m_ClDummy), m_SoloFlyMode, SoloGoal, *pInput))
         {
             // Preserve the generated fire counter so release and mode changes are clean.
             m_Controls.m_aInputData[g_Config.m_ClDummy].m_Fire = pInput->m_Fire;
@@ -6932,7 +6949,9 @@ void CGameClient::OnRender()
             for(int Id:m_aLocalIds) if(Id>=0 && Id<MAX_CLIENTS && m_aClients[Id].m_pSkinInfo) m_aClients[Id].UpdateSkinInfo();
         }
 
-        if(m_WFlyViewActive || m_SoloFlyViewActive)
+        // Mio touch: прицел не привязываем к камере — им ведёт игрок;
+        // жёсткая привязка осталась только у прицепленной цели.
+        if((m_WFlyViewActive || m_SoloFlyViewActive) && m_WFlyTargetPinned)
         m_Controls.m_aMousePos[g_Config.m_ClDummy] = m_WFlyCamPos - m_LocalCharacterPos;
 
         const ColorRGBA ClearColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClOverlayEntities ? g_Config.m_ClBackgroundEntitiesColor : g_Config.m_ClBackgroundColor));
@@ -7019,7 +7038,9 @@ void CGameClient::OnRender()
     m_Camera.UpdateCamera();
 
     // --- FLIGHT CAMERA OVERRIDE ---
-        if((g_Config.m_ClZzWFlyEnabled && m_WFlyViewActive) || m_SoloFlyViewActive)
+        // Mio touch: камера остаётся на тушке, прицел ведёт игрок. Жёсткий
+        // центр камеры — только у прицепленной цели (mio_wfly_target).
+        if(m_WFlyTargetPinned && g_Config.m_ClZzWFlyEnabled && m_WFlyViewActive)
         {
                 m_Camera.m_Center = m_WFlyCamPos;
                 // Обновляем курсор ПОСЛЕ UpdatePositions — без задержки кадра
@@ -7150,7 +7171,8 @@ void CGameClient::OnRender()
         const ColorRGBA FlyHighlight = g_Config.m_ClMioTeeGlint ? color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMioGlintColor, true)) : FlyPalette.m_AccentAlt;
         // Attach the indicator to the displayed tee, using the same world projection.
         vec2 Start = m_aClients[m_Snap.m_LocalClientId].m_RenderPos;
-        vec2 End   = m_WFlyCamPos;
+        // Mio touch: верёвка указывает на точку под прицелом.
+        vec2 End   = m_WFlyTargetPinned ? m_WFlyCamPos : m_LocalCharacterPos + m_Controls.m_aMousePos[g_Config.m_ClDummy];
 
         const float Dist = distance(Start, End);
         if(Dist > 4.0f)

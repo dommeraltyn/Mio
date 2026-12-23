@@ -289,7 +289,9 @@ void CCamera::UpdateCamera()
 	m_UsingAutoSpecCamera = UsingAutoSpecCamera;
 
 	    // --- WFLY FREE CAMERA ---
-    if(GameClient()->m_WFlyViewActive || GameClient()->m_SoloFlyViewActive)
+    // Mio touch: обычный полёт едет камерой на тушке; жёсткий центр
+    // камеры остался только у прицепленной цели (mio_wfly_target).
+    if(GameClient()->m_WFlyTargetPinned && (GameClient()->m_WFlyViewActive || GameClient()->m_SoloFlyViewActive))
     {
         m_Center = GameClient()->m_WFlyCamPos;
         m_PrevCenter = m_Center;
@@ -325,7 +327,9 @@ void CCamera::OnRender()
 		}
 	}
             // update camera center
-    if(GameClient()->m_WFlyViewActive || GameClient()->m_SoloFlyViewActive)
+    // Mio touch: обычный полёт едет камерой с тушкой (без рывков);
+    // жёсткий центр — только у прицепленной цели (mio_wfly_target).
+    if(GameClient()->m_WFlyTargetPinned && (GameClient()->m_WFlyViewActive || GameClient()->m_SoloFlyViewActive))
     {
         // НЕ МЕНЯЕМ m_CamType! Игра должна думать, что мы играем нормально, иначе физика ломается.
         // Просто жестко ставим центр камеры туда, куда мы навели мышью.
