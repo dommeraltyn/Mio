@@ -561,7 +561,7 @@ MACRO_CONFIG_INT(ClZzSpoofIdentity, cl_zz_spoof_identity, 0, 0, 13, CFGFLAG_CLIE
 
 MACRO_CONFIG_INT(ClZzWFlyEnabled, cl_zz_wfly_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable W Fly (camera fly)");
 MACRO_CONFIG_INT(ClZzWFlyDummyEmergencyHit, cl_zz_wfly_dummy_emergency_hit, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Dummy бьёт сам, если падение неконтролируемое (по умолчанию выкл)")
-MACRO_CONFIG_INT(ClZzAutoFlyAled, cl_zz_autofly_aled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autofly Aled toggle")
+MACRO_CONFIG_INT(ClZzAutoFlyAled, cl_zz_autofly_aled, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autofly Aled toggle (Mio phone: crossings through freeze)")
 MACRO_CONFIG_INT(ClZzAvoidMode, cl_zz_avoid_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "MioClient avoid mode: 0=Strict, 1=Smart")
 MACRO_CONFIG_INT(ClZzAutoFlyModeFreeze, cl_zz_autofly_mode_freeze, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autofly Mode Freeze toggle")
 MACRO_CONFIG_INT(ClZzAutoFlyTripleFly, cl_zz_autofly_triple_fly, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autofly Triple Fly toggle")

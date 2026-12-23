@@ -3753,7 +3753,13 @@ bool CGameClient::UpdateMioFlyInputs(CNetObj_PlayerInput &Main, CNetObj_PlayerIn
                             Request.m_aChain[Request.m_ChainCount++] = Id;
             }
     }
-    Request.m_Aled = MioPremiumFeature(g_Config.m_ClZzAutoFlyAled);
+    // Mio phone: aled logic is part of the fly. Its only toggle lived
+    // in the removed ClickGUI, so pair flight is always aled-capable:
+    // single-tile freeze strips are crossed with a stationary dummy
+    // base and rescue hammers in the one-tick unfreeze window (the
+    // CMioFlyController aled stages); without freeze nearby the
+    // flight is unchanged.
+    Request.m_Aled = 1;
     Request.m_Main = Main;
     Request.m_Dummy = Dummy;
     CMioFlyController::SResult Result;

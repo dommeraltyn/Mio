@@ -2139,6 +2139,7 @@ void CZZClickGui::OnConsoleInit()
         g_Config.m_ClZzWFlyEnabled = 1;
         g_Config.m_ClMioJetFly = 0;
         g_Config.m_ClMioHookRide = 0;
+        g_Config.m_ClZzAutoFlyAled = 1;
     }, this, "Enable W fly from the extra-menu button (tees stay in game and fly)");
     Console()->Register("mio_fly_off", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *) {
         g_Config.m_ClZzWFlyEnabled = 0;
