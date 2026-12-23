@@ -90,8 +90,7 @@
 			"w": 83333,
 			"h": 83333,
 			"shape": "rect",
-			"visibilities": [
-			],
+			"visibilities": [],
 			"behavior": {
 				"type": "predefined",
 				"id": "extra-menu",
@@ -307,6 +306,80 @@
 			"behavior": {
 				"type": "predefined",
 				"id": "joystick-action"
+			}
+		},
+		{
+			"x": 550000,
+			"y": 16667,
+			"w": 83333,
+			"h": 83333,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"ingame"
+			],
+			"behavior": {
+				"type": "bind",
+				"label": "GUI",
+				"label-type": "plain",
+				"command": "mio_clickgui"
+			}
+		},
+		{
+			"x": 416667,
+			"y": 133333,
+			"w": 83333,
+			"h": 83333,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"ingame"
+			],
+			"behavior": {
+				"type": "bind-toggle",
+				"commands": [
+					{
+						"label": "FLY ON",
+						"label-type": "plain",
+						"command": "mio_fly_on"
+					},
+					{
+						"label": "FLY OFF",
+						"label-type": "plain",
+						"command": "mio_fly_off"
+					}
+				]
+			}
+		},
+		{
+			"x": 500000,
+			"y": 133333,
+			"w": 83333,
+			"h": 83333,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"ingame"
+			],
+			"behavior": {
+				"type": "bind-toggle",
+				"commands": [
+					{
+						"label": "W FLY",
+						"label-type": "plain",
+						"command": "mio_fly_mode 0"
+					},
+					{
+						"label": "JET FLY",
+						"label-type": "plain",
+						"command": "mio_fly_mode 1"
+					},
+					{
+						"label": "HOOK RIDE",
+						"label-type": "plain",
+						"command": "mio_fly_mode 2"
+					}
+				]
 			}
 		}
 	]

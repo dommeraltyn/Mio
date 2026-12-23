@@ -344,7 +344,7 @@ void CInput::StartTextInput()
 	// enable system messages for IME
 	SDL_EventState(SDL_SYSWMEVENT, SDL_ENABLE);
 	m_TextInputRequested = true;
-	m_TextInputRequestedNs = time_get_nanoseconds();
+	m_TextInputRequestedNs = time_get_nanoseconds().count();
 	SDL_StartTextInput();
 }
 
@@ -374,7 +374,7 @@ void CInput::EnsureScreenKeyboardShown()
 	// keyboard hide and re-open in a tight loop (it flickered and
 	// swallowed taps in the console). Never toggle while text input
 	// is already requested, and rate-limit any forced toggles.
-	const int64_t Now = time_get_nanoseconds();
+	const int64_t Now = time_get_nanoseconds().count();
 	constexpr int64_t Cooldown = 2500000000LL; // 2.5 seconds
 	const int64_t Reference = m_TextInputRequested ? m_TextInputRequestedNs : m_LastScreenKeyboardForce;
 	if(Reference != 0 && Now - Reference < Cooldown)

@@ -2147,6 +2147,19 @@ void CZZClickGui::OnConsoleInit()
         g_Config.m_ClMioJetFly = Mode == 1 ? 1 : 0;
         g_Config.m_ClMioHookRide = Mode == 2 ? 1 : 0;
     }, this, "Select fly mode: 0 off, 1 Jet Fly, 2 Hook Ride");
+    Console()->Register("mio_fly_on", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *) {
+        // Same as the old mid-screen FLY button tap: enable the W fly.
+        // The tees stay in game and fly to the camera goal right away
+        // (cl_mio_auto_fly_always); drag anywhere to steer.
+        g_Config.m_ClZzWFlyEnabled = 1;
+        g_Config.m_ClMioJetFly = 0;
+        g_Config.m_ClMioHookRide = 0;
+    }, this, "Enable W fly from the extra-menu button (tees stay in game and fly)");
+    Console()->Register("mio_fly_off", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *) {
+        g_Config.m_ClZzWFlyEnabled = 0;
+        g_Config.m_ClMioJetFly = 0;
+        g_Config.m_ClMioHookRide = 0;
+    }, this, "Disable every fly mode (tees keep their place)");
     Console()->Register("loadconfig", "r[file]", CFGFLAG_CLIENT, [](IConsole::IResult *r, void *data) {
         auto *p = static_cast<CZZClickGui *>(data);
         const bool Ok = p->Console()->ExecuteFile(r->GetString(0), -1, true);
@@ -4695,113 +4708,6 @@ bool CZZClickGui::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	return g_Config.m_ClZzClickGui != 0;
 }
 
-// Mio phone: always-available on-screen buttons. One tap opens the ClickGUI
-// or toggles the fly function. They are drawn outside every control layout,
-// so they work the same with touch controls, direct touch, mouse and gamepad.
-// Touches do not generate mouse events on Android (SDL_TOUCH_MOUSE_EVENTS=0),
-// so the finger state and the mouse state are combined manually. The buttons
-// live on the left screen edge, vertically centered, in framebuffer pixels.
-void CZZClickGui::MioRenderTouchButtons()
-{
-    if(g_Config.m_ClZzHudEditorActive)
-        return; // the HUD editor drags its own elements
-    if(GameClient()->m_Menus.IsActive() || GameClient()->m_GameConsole.IsActive() || GameClient()->m_Chat.IsActive())
-        return;
-    const bool GuiShown = g_Config.m_ClMioTouchGuiButton != 0;
-    const bool FlyShown = g_Config.m_ClMioTouchFlyButton != 0 && !g_Config.m_ClZzClickGui;
-    if(!GuiShown && !FlyShown)
-        return;
-
-    const float RawW = (float)Graphics()->ScreenWidth();
-    const float RawH = (float)Graphics()->ScreenHeight();
-    const float WinW = (float)Graphics()->WindowWidth();
-    const float WinH = (float)Graphics()->WindowHeight();
-    const vec2 Native = Input()->NativeMousePos();
-    const vec2 MousePx = (WinW > 0.0f && WinH > 0.0f) ? vec2(Native.x / WinW * RawW, Native.y / WinH * RawH) : Native;
-    const auto &vFingers = Input()->TouchFingerStates();
-    vec2 PointerPx = MousePx;
-    bool AnyPressed = Input()->KeyIsPressed(KEY_MOUSE_1);
-    if(!vFingers.empty())
-    {
-        PointerPx = vec2(vFingers.front().m_Position.x * RawW, vFingers.front().m_Position.y * RawH);
-        AnyPressed = true;
-    }
-
-    const float Size = std::max(48.0f, RawH * 0.045f);
-    const float Center = RawH * 0.5f;
-    const float Gap = 6.0f;
-
-    Graphics()->MapScreen(0.0f, 0.0f, RawW, RawH);
-
-    if(FlyShown)
-    {
-        const float FlyY = Center - (GuiShown ? (Size + Gap) * 0.5f : Size * 0.5f);
-        const bool Flying = GameClient()->m_WFlyViewActive || GameClient()->m_SoloFlyViewActive;
-        if(MioTouchButton("FLY", FlyY, Size, Flying, m_TouchFlyBtnPressed, AnyPressed, PointerPx))
-        {
-            if(Flying)
-            {
-                // One tap stops every fly mode; the tees keep their place.
-                g_Config.m_ClZzWFlyEnabled = 0;
-                g_Config.m_ClMioJetFly = 0;
-                g_Config.m_ClMioHookRide = 0;
-            }
-            else
-            {
-                // Autofly: with cl_mio_auto_fly_always the flight starts right
-                // away, without the activation key. The tees stay in game and
-                // fly toward the camera goal (drag anywhere to steer).
-                g_Config.m_ClZzWFlyEnabled = 1;
-            }
-        }
-    }
-    if(GuiShown)
-    {
-        const float GuiY = Center + (FlyShown ? (Size + Gap) * 0.5f : -Size * 0.5f);
-        if(MioTouchButton("GUI", GuiY, Size, g_Config.m_ClZzClickGui != 0, m_TouchGuiBtnPressed, AnyPressed, PointerPx))
-        {
-            g_Config.m_ClZzClickGui ^= 1;
-            if(g_Config.m_ClZzClickGuiStyle == 1)
-                GameClient()->m_Menus.SetClickGuiActive(g_Config.m_ClZzClickGui != 0);
-            m_WaitingForBind = false;
-            if(!g_Config.m_ClZzClickGui)
-            {
-                if(!GameClient()->m_GameConsole.IsActive())
-                    Input()->MouseModeRelative();
-            }
-            else if(g_Config.m_ClZzClickGuiStyle == 1)
-                Input()->MouseModeRelative();
-            else
-                Input()->MouseModeAbsolute();
-        }
-    }
-    TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
-}
-
-bool CZZClickGui::MioTouchButton(const char *pLabel, float Y, float Size, bool Active, bool &WasPressed, bool AnyPressed, const vec2 &MousePx)
-{
-    const float X = 10.0f;
-    const bool Inside = MousePx.x >= X && MousePx.x < X + Size && MousePx.y >= Y && MousePx.y < Y + Size;
-    bool Clicked = false;
-    if(!AnyPressed)
-        WasPressed = false;
-    else if(!WasPressed)
-    {
-        WasPressed = true;
-        Clicked = Inside;
-    }
-
-    const ColorRGBA Border = Active ? CUi::ms_ClickGuiAccent.WithAlpha(0.85f) : ColorRGBA(0.62f, 0.72f, 0.92f, 0.38f);
-    const ColorRGBA Background = Active ? ColorRGBA(0.09f, 0.16f, 0.29f, 0.88f) : ColorRGBA(0.04f, 0.06f, 0.11f, 0.82f);
-    const ColorRGBA Text = Active ? ColorRGBA(0.62f, 0.93f, 1.0f, 1.0f) : ColorRGBA(0.84f, 0.89f, 1.0f, 0.92f);
-    Graphics()->DrawRect(X - 1.5f, Y - 1.5f, Size + 3.0f, Size + 3.0f, Border, IGraphics::CORNER_ALL, Size * 0.30f);
-    Graphics()->DrawRect(X, Y, Size, Size, Background, IGraphics::CORNER_ALL, Size * 0.28f);
-    CUIRect LabelRect{X, Y, Size, Size};
-    TextRender()->TextColor(Text);
-    Ui()->DoLabel(&LabelRect, pLabel, Size * 0.30f, TEXTALIGN_MC);
-    return Clicked;
-}
-
 void CZZClickGui::OnRender()
 {
     TrackModuleChanges(g_Config.m_ClZzBetterChatEchoReport,[&](const char *pName,bool Enabled) {
@@ -4824,7 +4730,6 @@ void CZZClickGui::OnRender()
 		GameClient()->m_Menus.SetClickGuiActive(false);
 		return;
 	}
-	MioRenderTouchButtons();
 	if(!g_Config.m_ClZzClickGui && !g_Config.m_ClZzHudEditorActive && !m_WasOpen &&
 		m_Anim <= 0.0f && !m_HudEditorClosing && !GameClient()->m_Menus.IsClickGuiActive())
 		return;
