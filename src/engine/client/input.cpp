@@ -363,6 +363,17 @@ void CInput::EnsureScreenKeyboardShown()
 	{
 		return;
 	}
+	// Mio phone fix: on Android the shown-flag lags behind the real
+	// keyboard while it is opening, and the unconditional Stop/Start
+	// pair hid and re-showed the keyboard over and over - it blinked
+	// and swallowed taps. Force the keyboard up at most twice a second.
+	static int64_t s_LastShowForce = 0;
+	const int64_t Now = time_get();
+	if(s_LastShowForce != 0 && Now - s_LastShowForce < time_freq() / 2)
+	{
+		return;
+	}
+	s_LastShowForce = Now;
 	SDL_StopTextInput();
 	SDL_StartTextInput();
 }
@@ -601,6 +612,24 @@ void CInput::SetCompositionWindowPosition(float X, float Y, float H)
 	Rect.h = H / m_pGraphics->ScreenHiDPIScale();
 	Rect.w = 0;
 	SDL_SetTextInputRect(&Rect);
+}
+
+void CInput::CancelComposition()
+{
+	// Mio phone fix: clearing IME state used to be a Stop/Start pair,
+	// which closes and re-opens the on-screen keyboard on Android -
+	// it blinked and swallowed taps while typing. With a screen
+	// keyboard just drop the local state; the keyboard keeps running
+	// and commits the composing text on its own.
+	m_CompositionString = "";
+	m_CompositionCursor = 0;
+	m_vCandidates.clear();
+	if(SDL_HasScreenKeyboardSupport())
+	{
+		return;
+	}
+	SDL_StopTextInput();
+	SDL_StartTextInput();
 }
 
 static int TranslateKeyEventKey(const SDL_KeyboardEvent &KeyEvent)

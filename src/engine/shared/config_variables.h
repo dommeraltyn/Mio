@@ -1360,6 +1360,7 @@ MACRO_CONFIG_INT(ClMioGuiSoundVolume, cl_mio_gui_sound_volume, 25, 0, 100, CFGFL
 MACRO_CONFIG_INT(ClMioNoHitDelay, cl_mio_no_hit_delay, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Queue held hammer attacks immediately when ready; server reload limits apply")
 MACRO_CONFIG_INT(ClMioAutoFlyKey, cl_mio_auto_fly_key, 26, 0, 511, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Flight activation key; W by default")
 MACRO_CONFIG_INT(ClMioAutoFlyKeyMode, cl_mio_auto_fly_key_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Flight key behavior: 0 hold, 1 toggle")
+MACRO_CONFIG_INT(ClMioSpecFly, cl_mio_spec_fly, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Mio phone auto fly: enabled = instantly spectate (free view) and fly the touch camera")
 MACRO_CONFIG_INT(ClMioJetFlyKey, cl_mio_jet_fly_key, 26, 0, 511, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Flight activation key; W by default")
 MACRO_CONFIG_INT(ClMioJetFlyKeyMode, cl_mio_jet_fly_key_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Flight key behavior: 0 hold, 1 toggle")
 MACRO_CONFIG_INT(ClMioHookRideKey, cl_mio_hook_ride_key, 26, 0, 511, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Flight activation key; W by default")

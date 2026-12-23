@@ -90,8 +90,7 @@
 			"w": 83333,
 			"h": 83333,
 			"shape": "rect",
-			"visibilities": [
-			],
+			"visibilities": [],
 			"behavior": {
 				"type": "predefined",
 				"id": "extra-menu",
@@ -307,6 +306,40 @@
 			"behavior": {
 				"type": "predefined",
 				"id": "joystick-action"
+			}
+		},
+		{
+			"x": 416667,
+			"y": 133333,
+			"w": 83333,
+			"h": 83333,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"ingame"
+			],
+			"behavior": {
+				"type": "bind",
+				"label": "SPEC FLY",
+				"label-type": "plain",
+				"command": "mio_spec_fly 1"
+			}
+		},
+		{
+			"x": 416667,
+			"y": 133333,
+			"w": 83333,
+			"h": 83333,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"-ingame"
+			],
+			"behavior": {
+				"type": "bind",
+				"label": "FLY OFF",
+				"label-type": "plain",
+				"command": "mio_spec_fly 0"
 			}
 		}
 	]

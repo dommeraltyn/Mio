@@ -194,6 +194,10 @@ public:
 	virtual int GetCandidateSelectedIndex() const = 0;
 	virtual void SetCompositionWindowPosition(float X, float Y, float H) = 0;
 
+	// Mio phone: clear IME composition state without closing the screen
+	// keyboard (the old Stop/Start pair made it blink on Android).
+	virtual void CancelComposition() {}
+
 	virtual bool GetDropFile(char *aBuf, int Len) = 0;
 
 	ECursorType CursorRelative(float *pX, float *pY)

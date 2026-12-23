@@ -159,6 +159,8 @@ public:
 	int GetCandidateSelectedIndex() const override { return m_CandidateSelectedIndex; }
 	void SetCompositionWindowPosition(float X, float Y, float H) override;
 
+	void CancelComposition() override;
+
 	bool GetDropFile(char *aBuf, int Len) override;
 };
 

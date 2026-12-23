@@ -216,6 +216,10 @@ public:
 	vec2 m_aFlyRenderOffset[NUM_DUMMIES]{};
 	int m_aFlyRenderId[NUM_DUMMIES] = {-1, -1};
 	bool m_WFlyViewActive = false;
+	// Mio phone auto fly: bookkeeping - did we send the team switch
+	// ourselves and did we already force the free-view camera.
+	bool m_MioSpecFlySwitched = false;
+	int m_MioSpecFlyFreeView = 0;
 	bool m_WFlyTargetPinned = false;
 	vec2 m_WFlyCamPos = vec2(0.0f, 0.0f);
 	int m_WFlyLastTick = -1; // Intended network input tick, independent of render reprediction.

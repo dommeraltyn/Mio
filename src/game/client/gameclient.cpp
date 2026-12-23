@@ -1413,6 +1413,18 @@ void CGameClient::OnConsoleInit()
 
         // add basic console commands
         Console()->Register("team", "i[team-id]", CFGFLAG_CLIENT, ConTeam, this, "Switch team");
+        // Mio phone: auto fly - one tap moves the player to spectators
+        // (free view) and the touch camera flies like with a mouse on PC.
+        Console()->Register("mio_spec_fly", "?i[0-1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
+            auto *p = static_cast<CGameClient *>(pUserData);
+            const bool Enable = pResult->NumArguments() >= 1 ? pResult->GetInteger(0) != 0 : g_Config.m_ClMioSpecFly == 0;
+            g_Config.m_ClMioSpecFly = Enable ? 1 : 0;
+            p->m_MioSpecFlySwitched = false;
+            p->m_MioSpecFlyFreeView = 0;
+            char aBuf[128];
+            str_format(aBuf, sizeof(aBuf), "auto fly %s", Enable ? "on: switching to spectators, drag the aim joystick to fly" : "off");
+            p->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/fly", aBuf);
+        }, this, "Auto fly: on = instantly spectate (free view) and fly with the touch camera; off = return to the game");
         Console()->Register("mio_wfly_target", "ff[x y]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pData) {
             auto *p = static_cast<CGameClient *>(pData);
             if(p->Client()->State() != IClient::STATE_ONLINE || !p->Client()->DummyConnected()) return;
@@ -2204,6 +2216,34 @@ void CGameClient::OnUpdate()
 
 
     HandleLanguageChanged();
+
+        // --- MIO PHONE AUTO FLY ---
+        // Включил функцию - сразу в спектаторы со свободной камерой:
+        // летать можно тач-прицелом (touch controls сами панорамируют
+        // камеру в спектаторе, как мышь на ПК). Выключил - вернёмся в
+        // игру, если переключали сами. Latch-и не дают спамить сменой
+        // команды каждый тик.
+        if(Client()->State() == IClient::STATE_ONLINE && g_Config.m_ClMioSpecFly)
+        {
+                if(!m_Snap.m_SpecInfo.m_Active && m_Snap.m_pLocalCharacter && !m_MioSpecFlySwitched)
+                {
+                        SendSwitchTeam(TEAM_SPECTATORS);
+                        m_MioSpecFlySwitched = true;
+                        m_MioSpecFlyFreeView = 0;
+                }
+                if(m_Snap.m_SpecInfo.m_Active && m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW && m_MioSpecFlyFreeView == 0)
+                {
+                        m_Spectator.Spectate(SPEC_FREEVIEW);
+                        m_MioSpecFlyFreeView = 1;
+                }
+        }
+        else if(m_MioSpecFlySwitched)
+        {
+                m_MioSpecFlySwitched = false;
+                m_MioSpecFlyFreeView = 0;
+                if(Client()->State() == IClient::STATE_ONLINE && !m_Snap.m_pLocalCharacter)
+                        SendSwitchTeam(0); // вернуться в игру
+        }
 
         // --- WFLY TOGGLE ---
     const int SoloMode = g_Config.m_ClMioJetFly ? CMioSoloFly::JET : g_Config.m_ClMioHookRide ? CMioSoloFly::HOOK : CMioSoloFly::OFF;

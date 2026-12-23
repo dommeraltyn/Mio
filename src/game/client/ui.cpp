@@ -954,9 +954,11 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 		{
 			if(pLineInput->IsActive() && (Input()->HasComposition() || Input()->GetCandidateCount()))
 			{
-				// Clear IME composition/candidates on mouse press
-				Input()->StopTextInput();
-				Input()->StartTextInput();
+				// Mio phone fix: the old Stop/Start pair closed and re-opened
+				// the on-screen keyboard on every tap while typing - it
+				// blinked and swallowed taps. Cancel the composition without
+				// touching the screen keyboard.
+				Input()->CancelComposition();
 			}
 		}
 		else
