@@ -7066,6 +7066,9 @@ void CGameClient::OnRender()
         if(g_Config.m_ClDummy && !Client()->DummyConnected())
                 g_Config.m_ClDummy = 0;
 
+        // Mio phone: make sure a connected dummy really joins and spawns.
+        MioDummyWatchdog();
+
         // resend player and dummy info if it was filtered by server
         if(m_aLocalIds[0] >= 0 && Client()->State() == IClient::STATE_ONLINE && !m_Menus.IsActive() && WasNewTick)
         {
@@ -7284,6 +7287,73 @@ void CGameClient::OnDummyDisconnect()
         m_aLastNewPredictedTick[1] = -1;
         m_IsDummySwapping = 0;
 }
+
+void CGameClient::MioDummyWatchdog()
+{
+        if(Client()->State() != IClient::STATE_ONLINE || !Client()->DummyConnected())
+        {
+                m_MioDummyWatch = -1.0f;
+                m_MioDummyWatchStage = 0;
+                return;
+        }
+        const float Now = Client()->LocalTime();
+        if(m_MioDummyWatch < 0.0f)
+        {
+                m_MioDummyWatch = Now;
+                m_MioDummyWatchStage = 0;
+                return;
+        }
+        if(m_MioDummyWatchStage >= 4)
+                return;
+        const float Alive = Now - m_MioDummyWatch;
+        const int DummyId = m_aLocalIds[1];
+        if(DummyId < 0)
+        {
+                // The server never processed the dummy join (start info
+                // was lost) - redo the connection handshake once.
+                if(Alive > 8.0f && m_MioDummyWatchStage < 1)
+                {
+                        m_MioDummyWatchStage = 1;
+                        Client()->MioRetryDummyHandshake();
+                        Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/dummy",
+                                "dummy did not join - retrying the connection handshake");
+                }
+                return;
+        }
+        if(!m_Snap.m_apPlayerInfos[DummyId])
+                return;
+        if(m_Snap.m_apPlayerInfos[DummyId]->m_Team == TEAM_SPECTATORS)
+        {
+                // A fresh dummy parked in spectators joins the game once,
+                // exactly like the desktop dummy does on connect.
+                if(Alive > 4.0f && m_MioDummyWatchStage < 2)
+                {
+                        m_MioDummyWatchStage = 2;
+                        CNetMsg_Cl_SetTeam Msg;
+                        Msg.m_Team = TEAM_GAME;
+                        CMsgPacker Packer(&Msg);
+                        Msg.Pack(&Packer);
+                        Client()->SendMsg(IClient::CONN_DUMMY, &Packer, MSGFLAG_VITAL | MSGFLAG_FLUSH);
+                        Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/dummy",
+                                "dummy is spectating - sending join game");
+                }
+                return;
+        }
+        if(!m_Snap.m_aCharacters[DummyId].m_Active)
+        {
+                // The dummy is in the game team but no tee appeared -
+                // nudge the respawn cycle once (same as mio_dummy_respawn).
+                if(Alive > 6.0f && m_MioDummyWatchStage < 3)
+                {
+                        m_MioDummyWatchStage = 3;
+                        CMsgPacker Kill(NETMSGTYPE_CL_KILL, false);
+                        Client()->SendMsg(IClient::CONN_DUMMY, &Kill, MSGFLAG_VITAL);
+                        Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "mio/dummy",
+                                "dummy did not spawn - nudging the respawn");
+                }
+                return;
+        }
+        m_MioDummyWatchStage = 4; // the dummy tee is alive in the world
 
 int CGameClient::LastRaceTick() const
 {

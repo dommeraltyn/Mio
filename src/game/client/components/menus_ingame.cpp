@@ -267,9 +267,13 @@ void CMenus::RenderDummyManager(CUIRect MainView)
 		Panel.HSplitTop(10.f, nullptr, &Panel);
 		const int State = Client()->DummyManagerState(Slot);
 		const bool Active = Client()->DummyManagerActiveSlot() == Slot && State == 2;
-		char aLabel[96];
-		str_format(aLabel, sizeof(aLabel), "%d  %s — %s", Slot, Client()->DummyManagerProfile(Slot).m_aName,
-			Active ? Localize("Active") : State == 2 ? Localize("Connected") :
+		const char *pError = Client()->DummyManagerError(Slot);
+		char aLabel[160];
+		if(pError[0])
+			str_format(aLabel, sizeof(aLabel), "%d  %s — %s", Slot, Client()->DummyManagerProfile(Slot).m_aName, pError);
+		else
+			str_format(aLabel, sizeof(aLabel), "%d  %s — %s", Slot, Client()->DummyManagerProfile(Slot).m_aName,
+				Active ? Localize("Active") : State == 2 ? Localize("Connected") :
 					      State == 1         ? Localize("Connecting") :
 								   Localize("Connect"));
 		const int Click = DoButton_Menu(&s_aDummies[Slot - 1], aLabel, Active, &Button, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT);
@@ -288,7 +292,6 @@ void CMenus::RenderDummyManager(CUIRect MainView)
 					Client()->DummyManagerConnect(Slot);
 			}
 		}
-		const char *pError = Client()->DummyManagerError(Slot);
 		GameClient()->m_Tooltips.DoToolTip(&s_aDummies[Slot - 1], &Button,
 			!Client()->DummyAllowed() ? Localize("Dummy is not allowed on this server") : pError[0] ? pError :
 														  Localize("Left click: connect or select. Right click: disconnect."));

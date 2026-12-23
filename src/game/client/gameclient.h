@@ -216,6 +216,11 @@ public:
 	vec2 m_aFlyRenderOffset[NUM_DUMMIES]{};
 	int m_aFlyRenderId[NUM_DUMMIES] = {-1, -1};
 	bool m_WFlyViewActive = false;
+	// Mio phone: dummy auto-spawn watchdog - a connected dummy must
+	// actually appear in the world; otherwise we retry the join or
+	// nudge the respawn once, then leave the dummy alone.
+	float m_MioDummyWatch = -1.0f;
+	int m_MioDummyWatchStage = 0;
 	bool m_WFlyTargetPinned = false;
 	vec2 m_WFlyCamPos = vec2(0.0f, 0.0f);
 	int m_WFlyLastTick = -1; // Intended network input tick, independent of render reprediction.
@@ -1034,6 +1039,7 @@ public:
         void RenderDummyPreview();
         void OnUpdate() override;
         void OnDummyDisconnect() override;
+        void MioDummyWatchdog();
         void OnDummySlotChange(int Fire, int NextWeapon, int PrevWeapon) override;
         virtual void OnRelease();
         void OnInit() override;

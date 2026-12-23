@@ -6454,6 +6454,16 @@ void CClient::SetLoggers(std::shared_ptr<ILogger> &&pFileLogger, std::shared_ptr
 	m_pStdoutLogger = pStdoutLogger;
 }
 
+void CClient::MioRetryDummyHandshake()
+{
+	// Re-run the standard dummy handshake (client version, info, ready,
+	// start info, enter game). Safe: the map reload path resends the
+	// very same sequence via m_DummySendConnInfo.
+	if(State() != IClient::STATE_ONLINE || !DummyConnected())
+		return;
+	m_DummySendConnInfo = true;
+}
+
 const CMioDummyProfile &CClient::DummyManagerProfile(int Slot)
 {
 	auto &D = m_aManagedDummies[std::clamp(Slot, 1, MIO_DUMMY_LIMIT) - 1];

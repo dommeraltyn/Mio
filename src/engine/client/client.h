@@ -414,6 +414,10 @@ public:
 	static void Con_ManagedDummyProfile(IConsole::IResult *pResult, void *pUserData);
 	static void SaveDummyProfiles(IConfigManager *pConfig, void *pUserData);
 	void DummyConnect() override;
+
+	// Mio phone: a touch user cannot hover a tooltip, so a silently
+	// lost dummy join is retried from the game client watchdog.
+	void MioRetryDummyHandshake();
 	bool DummyConnected() const override;
 	bool DummyConnecting() const override;
 	bool DummyConnectingDelayed() const override;

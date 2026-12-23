@@ -1,386 +1,140 @@
 {
-	"direct-touch-ingame": "action",
-	"direct-touch-spectate": "aim",
-	"background-color-inactive": "00000040",
-	"background-color-active": "33333340",
-	"touch-buttons": [
-		{
-			"x": 0,
-			"y": 833333,
-			"w": 200000,
-			"h": 166667,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Move left",
-				"label-type": "localized",
-				"command": "+left"
-			}
-		},
-		{
-			"x": 200000,
-			"y": 833333,
-			"w": 200000,
-			"h": 166667,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Move right",
-				"label-type": "localized",
-				"command": "+right"
-			}
-		},
-		{
-			"x": 100000,
-			"y": 666666,
-			"w": 200000,
-			"h": 166667,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Jump",
-				"label-type": "localized",
-				"command": "+jump"
-			}
-		},
-		{
-			"x": 116667,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Prev. weapon",
-				"label-type": "localized",
-				"command": "+prevweapon"
-			}
-		},
-		{
-			"x": 200000,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Next weapon",
-				"label-type": "localized",
-				"command": "+nextweapon"
-			}
-		},
-		{
-			"x": 16667,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "predefined",
-				"id": "extra-menu",
-				"number": 1
-			}
-		},
-		{
-			"x": 300000,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"zoom-allowed"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Zoom out",
-				"label-type": "localized",
-				"command": "zoom-"
-			}
-		},
-		{
-			"x": 383333,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"zoom-allowed"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Default zoom",
-				"label-type": "localized",
-				"command": "zoom"
-			}
-		},
-		{
-			"x": 466666,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"zoom-allowed"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Zoom in",
-				"label-type": "localized",
-				"command": "zoom+"
-			}
-		},
-		{
-			"x": 16667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Scoreboard",
-				"label-type": "localized",
-				"command": "+scoreboard"
-			}
-		},
-		{
-			"x": 116667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"ingame",
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "emoticon"
-			}
-		},
-		{
-			"x": 116667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"-ingame",
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "spectate"
-			}
-		},
-		{
-			"x": 216667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"-demo-player"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Chat",
-				"label-type": "localized",
-				"command": "chat all"
-			}
-		},
-		{
-			"x": 316667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"-demo-player"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Team chat",
-				"label-type": "localized",
-				"command": "chat team"
-			}
-		},
-		{
-			"x": 16667,
-			"y": 333333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"vote-active",
-				"-demo-player"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Vote yes",
-				"label-type": "localized",
-				"command": "vote yes"
-			}
-		},
-		{
-			"x": 116667,
-			"y": 333333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"vote-active",
-				"-demo-player"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Vote no",
-				"label-type": "localized",
-				"command": "vote no"
-			}
-		},
-		{
-			"x": 766667,
-			"y": 16667,
-			"w": 100000,
-			"h": 100000,
-			"shape": "rect",
-			"visibilities": [
-				"dummy-connected"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Toggle dummy",
-				"label-type": "localized",
-				"command": "toggle cl_dummy 0 1"
-			}
-		},
-		{
-			"x": 883333,
-			"y": 16667,
-			"w": 100000,
-			"h": 100000,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "swap-action"
-			}
-		},
-		{
-			"x": 755000,
-			"y": 580000,
-			"w": 225000,
-			"h": 400000,
-			"shape": "circle",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "joystick-action"
-			}
-		},
-		{
-			"x": 550000,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "GUI",
-				"label-type": "plain",
-				"command": "mio_clickgui"
-			}
-		},
-		{
-			"x": 416667,
-			"y": 133333,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind-toggle",
-				"commands": [
-					{
-						"label": "FLY ON",
-						"label-type": "plain",
-						"command": "mio_fly_on"
-					},
-					{
-						"label": "FLY OFF",
-						"label-type": "plain",
-						"command": "mio_fly_off"
-					}
-				]
-			}
-		},
-		{
-			"x": 500000,
-			"y": 133333,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind-toggle",
-				"commands": [
-					{
-						"label": "W FLY",
-						"label-type": "plain",
-						"command": "mio_fly_mode 0"
-					},
-					{
-						"label": "JET FLY",
-						"label-type": "plain",
-						"command": "mio_fly_mode 1"
-					},
-					{
-						"label": "HOOK RIDE",
-						"label-type": "plain",
-						"command": "mio_fly_mode 2"
-					}
-				]
-			}
-		}
-	]
+        "direct-touch-ingame": "disabled",
+        "direct-touch-spectate": "disabled",
+        "background-color-inactive": "00000040",
+        "background-color-active": "33333340",
+        "touch-buttons": [
+                {
+                        "x": 30000, "y": 700000, "w": 120000, "h": 200000,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "bind", "label": "Move left", "label-type": "localized", "command": "+left" }
+                },
+                {
+                        "x": 150000, "y": 700000, "w": 120000, "h": 200000,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "bind", "label": "Move right", "label-type": "localized", "command": "+right" }
+                },
+                {
+                        "x": 116667, "y": 175000, "w": 150000, "h": 300000,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "bind", "label": "Jump", "label-type": "localized", "command": "+jump" }
+                },
+                {
+                        "x": 116667, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "bind", "label": "Prev. weapon", "label-type": "localized", "command": "+prevweapon" }
+                },
+                {
+                        "x": 199999, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "bind", "label": "Next weapon", "label-type": "localized", "command": "+nextweapon" }
+                },
+                {
+                        "x": 16667, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": [],
+                        "behavior": { "type": "predefined", "id": "extra-menu", "number": 1 }
+                },
+                {
+                        "x": 300000, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "Zoom out", "label-type": "localized", "command": "zoom-" }
+                },
+                {
+                        "x": 383333, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu", "zoom-allowed"],
+                        "behavior": { "type": "bind", "label": "Default zoom", "label-type": "localized", "command": "zoom" }
+                },
+                {
+                        "x": 466666, "y": 16667, "w": 83333, "h": 83333,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu", "zoom-allowed"],
+                        "behavior": { "type": "bind", "label": "Zoom in", "label-type": "localized", "command": "zoom+" }
+                },
+                {
+                        "x": 16667, "y": 133333, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "Scoreboard", "label-type": "localized", "command": "+scoreboard" }
+                },
+                {
+                        "x": 116667, "y": 102500, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["ingame", "extra-menu"],
+                        "behavior": { "type": "predefined", "id": "emoticon" }
+                },
+                {
+                        "x": 216667, "y": 102500, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "Chat", "label-type": "localized", "command": "chat all" }
+                },
+                {
+                        "x": 316667, "y": 133333, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "Team chat", "label-type": "localized", "command": "chat team" }
+                },
+                {
+                        "x": 0, "y": 400000, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu", "vote-active"],
+                        "behavior": { "type": "bind", "label": "Vote yes", "label-type": "localized", "command": "vote yes" }
+                },
+                {
+                        "x": 0, "y": 500000, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu", "vote-active"],
+                        "behavior": { "type": "bind", "label": "Vote no", "label-type": "localized", "command": "vote no" }
+                },
+                {
+                        "x": 0, "y": 300000, "w": 99999, "h": 100000,
+                        "shape": "rect",
+                        "visibilities": ["dummy-connected"],
+                        "behavior": { "type": "bind", "label": "Toggle dummy", "label-type": "localized", "command": "toggle cl_dummy 0 1" }
+                },
+                {
+                        "x": 406667, "y": 129667, "w": 83333, "h": 66667,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "CopyMove", "label-type": "localized", "command": "toggle cl_dummy_copy_moves 0 1" }
+                },
+                {
+                        "x": 0, "y": 150000, "w": 150000, "h": 120000,
+                        "shape": "rect",
+                        "visibilities": ["ingame", "extra-menu"],
+                        "behavior": { "type": "bind", "label": "DeepFly", "label-type": "localized", "command": "+fire;+toggle cl_dummy_hammer 0 1" }
+                },
+                {
+                        "x": 166667, "y": 150000, "w": 150000, "h": 120000,
+                        "shape": "rect",
+                        "visibilities": ["dummy-connected", "extra-menu"],
+                        "behavior": { "type": "bind", "label": "Stop Hammer", "label-type": "localized", "command": "cl_dummy_hammer 0" }
+                },
+                {
+                        "x": 500000, "y": 135667, "w": 83333, "h": 63333,
+                        "shape": "rect",
+                        "visibilities": ["extra-menu"],
+                        "behavior": { "type": "bind", "label": "Entity", "label-type": "localized", "command": "toggle cl_overlay_entities 0 100" }
+                },
+                {
+                        "x": 750000, "y": 30667, "w": 150000, "h": 300003,
+                        "shape": "rect",
+                        "visibilities": ["ingame"],
+                        "behavior": { "type": "predefined", "id": "swap-action" }
+                },
+                {
+                        "x": 730000, "y": 500000, "w": 230000, "h": 430000,
+                        "shape": "circle",
+                        "visibilities": [],
+                        "behavior": { "type": "predefined", "id": "joystick-action" }
+                }
+        ]
 }

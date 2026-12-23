@@ -2120,24 +2120,9 @@ float CZZClickGui::PanelBodyHeight(int Panel) const
 
 void CZZClickGui::OnConsoleInit()
 {
-    // Mio phone: the Insert key does not exist on touch screens — these
-    // commands let the touch controls open the GUI and drive flight.
-    Console()->Register("mio_clickgui", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *data) {
-        auto *p = static_cast<CZZClickGui *>(data);
-        if(g_Config.m_ClZzClickGuiStyle == 0)
-        {
-            g_Config.m_ClZzClickGui ^= 1;
-            if(!p->GameClient()->m_GameConsole.IsActive())
-            {
-                if(g_Config.m_ClZzClickGui)
-                    p->Input()->MouseModeAbsolute();
-                else
-                    p->Input()->MouseModeRelative();
-            }
-        }
-        else
-            p->GameClient()->m_Menus.SetClickGuiActive(!p->GameClient()->m_Menus.IsClickGuiActive());
-    }, this, "Toggle the Mio click GUI (touch button)");
+    // Mio phone: the Insert key does not exist on touch screens — the
+    // commands below let the touch console drive flight (ClickGUI has
+    // no touch entry points anymore; fly stays a client feature).
     Console()->Register("+mio_fly", "", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *) {
         MioInputActions::TouchFlyDown() = pResult->GetInteger(0) != 0;
     }, this, "Fly activation from the touch Fly button (hold)");
