@@ -2385,20 +2385,22 @@ void CGameClient::OnUpdate()
                         {
                                 // Руль-джойстик: непрерывное движение, пока держишь —
                                 // каждый кадр; маленькая сенса: отклик со сглаживанием,
-                                // мёртвая зона; скорость = cl_mio_fly_steer_speed
-                                // (проценты ширины экрана в секунду, v16).
+                                // мёртвая зона; скорость = cl_mio_fly_steer_screen
+                                // (проценты ширины экрана в секунду, парабола, v17).
                                 const float FlyJoyLen = length(FlyJoystickDir);
                                 const float FlyT = std::clamp((FlyJoyLen - 0.22f) / (1.0f - 0.22f), 0.0f, 1.0f);
                                 if(FlyT > 0.0f)
                                 {
-                                        // Mio fly v16: сенса руля в ДОЛЯХ ЭКРАНА — одинаковая
-                                        // на любом зуме: полное отклонение =
-                                        // cl_mio_fly_steer_speed процентов ширины экрана в секунду
-                                        // (60 по умолчанию = ~пол-экрана/с). Лёгкий тап почти не
-                                        // двигает камеру, ведёшь палец — камера едет ровно туда.
+                                        // Mio fly v17: СПОКОЙНАЯ сенса руля в долях экрана —
+                                        // одинаковая на любом зуме. Полное отклонение джойстика =
+                                        // cl_mio_fly_steer_screen процентов ширины экрана в секунду
+                                        // (20 по умолчанию = видимый экран примерно за 5 с). Кривая
+                                        // FlyT*FlyT: половина отклонения едет в 4 раза медленнее
+                                        // полного — камеру легко вести плавно и точно, лёгкий тап
+                                        // почти не двигает её, рывков «через полкарты» нет.
                                         vec2 FlyWorldScreen;
                                         Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), m_Camera.m_Zoom, &FlyWorldScreen.x, &FlyWorldScreen.y);
-                                        const float FlySteer = FlyT * FlyT * (3.0f - 2.0f * FlyT) * (float)g_Config.m_ClMioFlySteerSpeed * 0.01f * FlyWorldScreen.x * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
+                                        const float FlySteer = FlyT * FlyT * (float)g_Config.m_ClMioFlySteerScreen * 0.01f * FlyWorldScreen.x * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.05f);
                                         FlyMove += FlyJoystickDir / FlyJoyLen * FlySteer;
                                 }
                         }
