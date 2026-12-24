@@ -625,11 +625,11 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnUpdate()
 	{
 		const vec2 AbsolutePosition = (m_ActivePosition - vec2(0.5f, 0.5f)) * 2.0f;
 		Controls.m_aMousePos[g_Config.m_ClDummy] = AbsolutePosition * (Controls.GetMaxMouseDistance() - Controls.GetMinMouseDistance()) + normalize(AbsolutePosition) * Controls.GetMinMouseDistance();
-		// Mio fly v14: the joystick is the fly steering wheel - remember its
+		// Mio fly v14a: the joystick is the fly steering wheel - remember its
 		// -1..1 screen-space displacement while the finger is held; the fly
 		// camera follows it every frame (reset in OnTouchState).
-		m_MioFlyJoystickActive = true;
-		m_MioFlyJoystickDir = AbsolutePosition;
+		m_pTouchControls->m_MioFlyJoystickActive = true;
+		m_pTouchControls->m_MioFlyJoystickDir = AbsolutePosition;
 		Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::ABSOLUTE;
 		if(length(Controls.m_aMousePos[g_Config.m_ClDummy]) < 0.001f)
 		{
