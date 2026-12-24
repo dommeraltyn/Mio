@@ -2384,13 +2384,21 @@ void CGameClient::OnUpdate()
                         if(m_TouchControls.MioFlyJoystickDir(&FlyJoystickDir))
                         {
                                 // Руль-джойстик: непрерывное движение, пока держишь —
-                                // каждый кадр; маленькая сенса: отклик со сглаживанием
-                                // и мёртвой зоной, скорость = cl_mio_fly_joystick_speed.
+                                // каждый кадр; маленькая сенса: отклик со сглаживанием,
+                                // мёртвая зона; скорость = cl_mio_fly_steer_speed
+                                // (проценты ширины экрана в секунду, v16).
                                 const float FlyJoyLen = length(FlyJoystickDir);
                                 const float FlyT = std::clamp((FlyJoyLen - 0.22f) / (1.0f - 0.22f), 0.0f, 1.0f);
                                 if(FlyT > 0.0f)
                                 {
-                                        const float FlySteer = FlyT * FlyT * (3.0f - 2.0f * FlyT) * (float)g_Config.m_ClMioFlyJoystickSpeed * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
+                                        // Mio fly v16: сенса руля в ДОЛЯХ ЭКРАНА — одинаковая
+                                        // на любом зуме: полное отклонение =
+                                        // cl_mio_fly_steer_speed процентов ширины экрана в секунду
+                                        // (60 по умолчанию = ~пол-экрана/с). Лёгкий тап почти не
+                                        // двигает камеру, ведёшь палец — камера едет ровно туда.
+                                        vec2 FlyWorldScreen;
+                                        Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), m_Camera.m_Zoom, &FlyWorldScreen.x, &FlyWorldScreen.y);
+                                        const float FlySteer = FlyT * FlyT * (3.0f - 2.0f * FlyT) * (float)g_Config.m_ClMioFlySteerSpeed * 0.01f * FlyWorldScreen.x * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
                                         FlyMove += FlyJoystickDir / FlyJoyLen * FlySteer;
                                 }
                         }

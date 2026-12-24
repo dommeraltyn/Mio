@@ -205,6 +205,11 @@ MACRO_CONFIG_INT(ClMouseMaxDistance, cl_mouse_max_distance, 400, 0, 5000, CFGFLA
 
 // Mio fly v15: fly steering wheel sensitivity (small by default).
 MACRO_CONFIG_INT(ClMioFlyJoystickSpeed, cl_mio_fly_joystick_speed, 240, 20, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering joystick camera speed, world units per second at full deflection")
+// Mio fly v16: руль флая в ДОЛЯХ ЭКРАНА — сенса одинаковая на любом
+// зуме: полное отклонение джойстика = cl_mio_fly_steer_speed процентов
+// ширины видимого экрана за секунду (по умолчанию 60 ≈ пол-экрана/с;
+// меняется в консоли без пересборки).
+MACRO_CONFIG_INT(ClMioFlySteerSpeed, cl_mio_fly_steer_speed, 60, 5, 300, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering speed, percent of screen width per second at full deflection")
 MACRO_CONFIG_INT(ClMouseMinDistance, cl_mouse_min_distance, 0, 0, 5000, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Minimum cursor distance")
 
 MACRO_CONFIG_INT(ClDyncam, cl_dyncam, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Enable dyncam")
