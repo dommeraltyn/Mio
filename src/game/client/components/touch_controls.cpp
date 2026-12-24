@@ -625,6 +625,11 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnUpdate()
 	{
 		const vec2 AbsolutePosition = (m_ActivePosition - vec2(0.5f, 0.5f)) * 2.0f;
 		Controls.m_aMousePos[g_Config.m_ClDummy] = AbsolutePosition * (Controls.GetMaxMouseDistance() - Controls.GetMinMouseDistance()) + normalize(AbsolutePosition) * Controls.GetMinMouseDistance();
+		// Mio fly v14: the joystick is the fly steering wheel - remember its
+		// -1..1 screen-space displacement while the finger is held; the fly
+		// camera follows it every frame (reset in OnTouchState).
+		m_MioFlyJoystickActive = true;
+		m_MioFlyJoystickDir = AbsolutePosition;
 		Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::ABSOLUTE;
 		if(length(Controls.m_aMousePos[g_Config.m_ClDummy]) < 0.001f)
 		{
@@ -785,6 +790,10 @@ bool CTouchControls::OnTouchState(const std::vector<IInput::CTouchFingerState> &
 	// Mio fly v13: the free-finger set is only valid for a frame that
 	// actually processed the finger states below.
 	m_vMioFreeFingers.clear();
+	// Mio fly v14: the steering-joystick state is per frame as well -
+	// CJoystickTouchButtonBehavior::OnUpdate sets it again while held.
+	m_MioFlyJoystickActive = false;
+	m_MioFlyJoystickDir = vec2(0.0f, 0.0f);
 	if(!g_Config.m_ClTouchControls)
 		return false;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)

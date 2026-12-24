@@ -71,6 +71,13 @@ public:
 	// (direct touch disabled) - the fly observation camera pans only with
 	// these, so UI fingers never throw the flight camera sideways.
 	const std::vector<IInput::CTouchFingerState> &MioFreeFingers() const { return m_vMioFreeFingers; }
+	// Mio fly v14: the steering joystick - held or not, and where its
+	// finger is (-1..1 per axis, screen direction = world direction).
+	bool MioFlyJoystickDir(vec2 *pDir) const
+	{
+		*pDir = m_MioFlyJoystickDir;
+		return m_MioFlyJoystickActive;
+	}
 	void SetEditingActive(bool EditingActive) { m_EditingActive = EditingActive; }
 	bool HasEditingChanges() const { return m_EditingChanges; }
 	void SetEditingChanges(bool EditingChanges) { m_EditingChanges = EditingChanges; }
@@ -567,6 +574,11 @@ private:
 	std::vector<IInput::CTouchFinger> m_vStaleFingers;
 	// Mio fly v13: free (UI-unconsumed) finger states of the last frame.
 	std::vector<IInput::CTouchFingerState> m_vMioFreeFingers;
+	// Mio fly v14: steering-wheel joystick state - set every frame the
+	// joystick behavior finger is held (CJoystickTouchButtonBehavior::OnUpdate),
+	// cleared in OnTouchState; the fly camera follows m_MioFlyJoystickDir.
+	bool m_MioFlyJoystickActive = false;
+	vec2 m_MioFlyJoystickDir = vec2(0.0f, 0.0f);
 
 	/**
 	 * Whether editing mode is currently active.

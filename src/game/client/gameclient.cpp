@@ -2364,21 +2364,32 @@ void CGameClient::OnUpdate()
                 }
         }
 
-        // Mio fly v13: камера наблюдения едет ТОЛЬКО от явного ввода игрока
-        // и никогда не двигается сама:
-        //   - удержание движения (джойстик / +left +right +jump +hook) едет
-        //     камеру всё время, пока держишь — каждый раз, без «одного раза»;
-        //   - палец, тянутый по свободному экрану (не на кнопке и не на
-        //     джойстике), панорамирует камеру, как спектатор-камера.
+        // Mio fly v14 (замещает v13 «камера наблюдения едет ТОЛЬКО от явного ввода»):
+        // тап по любой кнопке раскладки больше НЕ двигает камеру-прицел —
+        // ничего не «выбрасывает» далеко, прицел остаётся на месте и
+        // управляемым. Руль — джойстик раскладки (joystick-action):
+        // держишь и ведёшь палец — камера-прицел каждый кадр едет в его
+        // сторону (скорость по отклонению), отпустил — стоит на месте.
+        // Палец, тянутый по свободному экрану (не на кнопке и не на
+        // джойстике), панорамирует камеру, как спектатор-камера.
         if((m_WFlyViewActive || m_SoloFlyViewActive) && !Typing)
         {
                 vec2 FlyMove(0.0f, 0.0f);
-                const auto &FlyIn = m_Controls.m_aInputData[g_Config.m_ClDummy];
-                const float FlySpeed = 620.0f * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
-                FlyMove.x += FlyIn.m_Direction * FlySpeed;
-                FlyMove.y += (int(FlyIn.m_Hook != 0) - int(FlyIn.m_Jump != 0)) * FlySpeed;
+                vec2 FlyJoystickDir(0.0f, 0.0f);
                 if(g_Config.m_ClTouchControls)
                 {
+                        if(m_TouchControls.MioFlyJoystickDir(&FlyJoystickDir))
+                        {
+                                // Руль-джойстик: непрерывное движение, пока держишь —
+                                // каждый кадр, без «одного раза»; направление и скорость
+                                // задаются отклонением пальца от центра джойстика.
+                                const float FlyJoyLen = length(FlyJoystickDir);
+                                if(FlyJoyLen > 0.12f)
+                                {
+                                        const float FlySteer = std::clamp(FlyJoyLen, 0.0f, 1.0f) * 800.0f * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
+                                        FlyMove += FlyJoystickDir / FlyJoyLen * FlySteer;
+                                }
+                        }
                         const auto &vFlyFreeFingers = m_TouchControls.MioFreeFingers();
                         if(!vFlyFreeFingers.empty())
                         {
