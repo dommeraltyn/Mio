@@ -207,7 +207,10 @@ namespace
 		Main.m_Hook = (Hook || R.m_ChainCount > 1) && !Rehook;
 		Dummy.m_Hook = 0;
 		const float EY = R.m_Goal.y - MP.y;
-		const float DesiredVY = std::clamp(EY * 0.10f, -8.f, 6.f);
+		// Mio fly v15: descend faster toward a crosshair below and brake
+		// later - the pair should drop onto the goal instead of hovering
+		// above it with brake-hammer bounces.
+		const float DesiredVY = std::clamp(EY * 0.10f, -8.f, 9.f);
 		const bool NeedLift = MV.y > DesiredVY + Style.m_FireBias * float(DT.m_HammerStrength);
 		const bool InHammerRange = Dist <= 62.f && std::abs(Delta.x) < 36.f;
 		bool DHammer = !pD->HammerHitDisabled() && pD->GetReloadTimer() == 0 && InHammerRange && NeedLift;

@@ -624,13 +624,21 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnUpdate()
 	else
 	{
 		const vec2 AbsolutePosition = (m_ActivePosition - vec2(0.5f, 0.5f)) * 2.0f;
-		Controls.m_aMousePos[g_Config.m_ClDummy] = AbsolutePosition * (Controls.GetMaxMouseDistance() - Controls.GetMinMouseDistance()) + normalize(AbsolutePosition) * Controls.GetMinMouseDistance();
+		// Mio fly v15: during fly the joystick is ONLY the steering wheel.
+		// The old absolute aim write teleported the crosshair far away on
+		// every tap; in fly the aim belongs to the fly view and always
+		// points at the camera goal (see gameclient.cpp v15 bind).
+		auto *pMioFlyGC = m_pTouchControls->GameClient();
+		if(!(pMioFlyGC && (pMioFlyGC->m_WFlyViewActive || pMioFlyGC->m_SoloFlyViewActive)))
+		{
+			Controls.m_aMousePos[g_Config.m_ClDummy] = AbsolutePosition * (Controls.GetMaxMouseDistance() - Controls.GetMinMouseDistance()) + normalize(AbsolutePosition) * Controls.GetMinMouseDistance();
+			Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::ABSOLUTE;
+		}
 		// Mio fly v14a: the joystick is the fly steering wheel - remember its
 		// -1..1 screen-space displacement while the finger is held; the fly
 		// camera follows it every frame (reset in OnTouchState).
 		m_pTouchControls->m_MioFlyJoystickActive = true;
 		m_pTouchControls->m_MioFlyJoystickDir = AbsolutePosition;
-		Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::ABSOLUTE;
 		if(length(Controls.m_aMousePos[g_Config.m_ClDummy]) < 0.001f)
 		{
 			Controls.m_aMousePos[g_Config.m_ClDummy].x = 0.001f;

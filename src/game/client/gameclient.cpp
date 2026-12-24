@@ -2364,14 +2364,17 @@ void CGameClient::OnUpdate()
                 }
         }
 
-        // Mio fly v14 (замещает v13 «камера наблюдения едет ТОЛЬКО от явного ввода»):
-        // тап по любой кнопке раскладки больше НЕ двигает камеру-прицел —
-        // ничего не «выбрасывает» далеко, прицел остаётся на месте и
-        // управляемым. Руль — джойстик раскладки (joystick-action):
-        // держишь и ведёшь палец — камера-прицел каждый кадр едет в его
-        // сторону (скорость по отклонению), отпустил — стоит на месте.
-        // Палец, тянутый по свободному экрану (не на кнопке и не на
-        // джойстике), панорамирует камеру, как спектатор-камера.
+        // Mio fly v15 (замещает v14 «руль-джойстик 800 юнитов/с»): маленькая
+        // сенса руля — скорость задаёт cl_mio_fly_joystick_speed (240
+        // юнитов/с при полном отклонении, плавный отклик, мёртвая зона 0.22):
+        // лёгкий тап почти не двигает камеру-прицел, ведёшь палец — камера
+        // едет в его сторону. Палец, тянутый по свободному экрану,
+        // панорамирует камеру 1:1, как спектатор-камера.
+        // Прицел = точка назначения: каждый кадр он смотрит из тушки в центр
+        // камеры (куда летит автопилот) — тач это тоже касается. Дамми летят
+        // точно по прицелу, и вниз тоже; когда тушка доезжает до цели, прицел
+        // стоит прямо на ней. Тап по джойстику прицел не телепортирует —
+        // во флае джойстик больше не пишет прицел (touch_controls.cpp v15).
         if((m_WFlyViewActive || m_SoloFlyViewActive) && !Typing)
         {
                 vec2 FlyMove(0.0f, 0.0f);
@@ -2381,12 +2384,13 @@ void CGameClient::OnUpdate()
                         if(m_TouchControls.MioFlyJoystickDir(&FlyJoystickDir))
                         {
                                 // Руль-джойстик: непрерывное движение, пока держишь —
-                                // каждый кадр, без «одного раза»; направление и скорость
-                                // задаются отклонением пальца от центра джойстика.
+                                // каждый кадр; маленькая сенса: отклик со сглаживанием
+                                // и мёртвой зоной, скорость = cl_mio_fly_joystick_speed.
                                 const float FlyJoyLen = length(FlyJoystickDir);
-                                if(FlyJoyLen > 0.12f)
+                                const float FlyT = std::clamp((FlyJoyLen - 0.22f) / (1.0f - 0.22f), 0.0f, 1.0f);
+                                if(FlyT > 0.0f)
                                 {
-                                        const float FlySteer = std::clamp(FlyJoyLen, 0.0f, 1.0f) * 800.0f * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
+                                        const float FlySteer = FlyT * FlyT * (3.0f - 2.0f * FlyT) * (float)g_Config.m_ClMioFlyJoystickSpeed * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.1f);
                                         FlyMove += FlyJoystickDir / FlyJoyLen * FlySteer;
                                 }
                         }
@@ -2406,6 +2410,10 @@ void CGameClient::OnUpdate()
                         m_WFlyCamPos.x = std::clamp(m_WFlyCamPos.x, -201.0f * 32.0f, (Collision()->GetWidth() + 201.0f) * 32.0f);
                         m_WFlyCamPos.y = std::clamp(m_WFlyCamPos.y, -201.0f * 32.0f, (Collision()->GetHeight() + 201.0f) * 32.0f);
                 }
+                // Mio fly v15: прицел = точка назначения. Каждый кадр он
+                // смотрит из тушки в центр камеры — туда, куда автопилот
+                // ведёт пару. Чисто визуально: ввод тушки задаёт контроллер.
+                m_Controls.m_aMousePos[g_Config.m_ClDummy] = m_WFlyCamPos - m_LocalCharacterPos;
         }
 
         // handle key presses
