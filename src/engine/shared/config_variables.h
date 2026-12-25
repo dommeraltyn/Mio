@@ -205,15 +205,14 @@ MACRO_CONFIG_INT(ClMouseMaxDistance, cl_mouse_max_distance, 400, 0, 5000, CFGFLA
 
 // Mio fly v15: fly steering wheel sensitivity (small by default).
 MACRO_CONFIG_INT(ClMioFlyJoystickSpeed, cl_mio_fly_joystick_speed, 240, 20, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering joystick camera speed, world units per second at full deflection")
-// Mio fly v17: руль флая СПОКОЙНЫЙ, в ДОЛЯХ ЭКРАНА — сенса
-// одинаковая на любом зуме: полное отклонение джойстика =
+// Mio fly v17.1: руль флая ОЧЕНЬ спокойный, в ДОЛЯХ ЭКРАНА —
+// сенса одинаковая на любом зуме: полное отклонение джойстика =
 // cl_mio_fly_steer_screen процентов ширины видимого экрана за
-// секунду (по умолчанию 20 ≈ экран за ~5 с; кривая FlyT*FlyT —
-// половина отклонения едет в 4 раза медленнее полного; меняется
-// в консоли без пересборки). Новый конфиг вместо v16
-// cl_mio_fly_steer_speed: если старое значение сохранилось в
-// settings.cfg, новый спокойный дефолт всё равно применится.
-MACRO_CONFIG_INT(ClMioFlySteerScreen, cl_mio_fly_steer_screen, 20, 2, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering, percent of visible screen width per second at full joystick deflection")
+// секунду (по умолчанию 2 ≈ видимый экран за ~50 с; кривая
+// FlyT*FlyT — половина отклонения едет в 4 раза медленнее
+// полного; меняется в консоли без пересборки). Дефолт снижен
+// с 20 (v17) до 2 по отзыву с теста: «за секунду отводит».
+MACRO_CONFIG_INT(ClMioFlySteerScreen, cl_mio_fly_steer_screen, 2, 1, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering, percent of visible screen width per second at full joystick deflection")
 MACRO_CONFIG_INT(ClMouseMinDistance, cl_mouse_min_distance, 0, 0, 5000, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Minimum cursor distance")
 
 MACRO_CONFIG_INT(ClDyncam, cl_dyncam, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Enable dyncam")
@@ -1431,3 +1430,6 @@ MACRO_CONFIG_INT(ClMioDummyUnfreeze, cl_mio_dummy_unfreeze, 1, 0, 1, CFGFLAG_CLI
 MACRO_CONFIG_INT(ClMioProxyEnabled, cl_mio_proxy_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Connect through the configured SOCKS5 UDP proxy pool")
 MACRO_CONFIG_INT(ClMioProxyRotate, cl_mio_proxy_rotate, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Try the next configured proxy after an IP ban")
 MACRO_CONFIG_STR(ClMioProxyList, cl_mio_proxy_list, 4096, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "SOCKS5 URLs separated by semicolons; UDP ASSOCIATE required")
+
+// Mio: Null avoid (ported survival engine) configuration variables
+#include "mio_null_vars.h"

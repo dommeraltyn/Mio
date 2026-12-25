@@ -1310,6 +1310,9 @@ void CGameClient::OnConsoleInit()
         m_pHttp = Mio()->RequestInterface<IHttp>();
         m_pMap = CreateMap();
 
+        // Mio: Null avoid - the dummy instance must know which tee it protects.
+        m_GodModeDummy.m_IsForDummy = true;
+
         // make a list of all the systems, make sure to add them in the correct render order
         m_vpAll.insert(m_vpAll.end(), {&m_Skins,
                                               &m_Skins7,
@@ -1339,6 +1342,8 @@ void CGameClient::OnConsoleInit()
                                               &m_Ghost,
                                               &m_TClient, // TClient (Must be before chat and players)
                                               &m_Players,
+                                              &m_GodMode, // Mio: Null avoid, the survival engine
+                                              &m_GodModeDummy, // Mio: Null avoid, same engine on the other tee
                                                   &m_MovingTilesBackground, // TClient
                                                   &m_MapLayersForeground,
                                                   &m_MovingTilesForeground, // TClient
@@ -2394,7 +2399,7 @@ void CGameClient::OnUpdate()
                                         // Mio fly v17: СПОКОЙНАЯ сенса руля в долях экрана —
                                         // одинаковая на любом зуме. Полное отклонение джойстика =
                                         // cl_mio_fly_steer_screen процентов ширины экрана в секунду
-                                        // (20 по умолчанию = видимый экран примерно за 5 с). Кривая
+                                        // (2 по умолчанию = видимый экран примерно за 50 с). Кривая
                                         // FlyT*FlyT: половина отклонения едет в 4 раза медленнее
                                         // полного — камеру легко вести плавно и точно, лёгкий тап
                                         // почти не двигает её, рывков «через полкарты» нет.
@@ -6364,6 +6369,9 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 
         if(!Force && !g_Config.m_ClMioNoDummyDelay && (!m_DummyInput.m_Direction && !m_DummyInput.m_Jump && !m_DummyInput.m_Hook))
             return 0;
+
+        // Mio: Null avoid on the dummy tee (m_NullGodModeDummy).
+        m_GodModeDummy.OverrideInput(&m_DummyInput, !g_Config.m_ClDummy);
 
         mem_copy(pData, &m_DummyInput, sizeof(m_DummyInput));
         return sizeof(m_DummyInput);

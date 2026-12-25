@@ -1449,6 +1449,14 @@ int CControls::SnapInput(int *pData)
         if(bool(FinalInput.m_Fire&1)!=Held) FinalInput.m_Fire=(FinalInput.m_Fire+1)&INPUT_STATE_MASK;
         m_aInputData[Conn].m_Fire=m_aLastData[Conn].m_Fire=FinalInput.m_Fire;
     }
+    // Mio: Null avoid - the survival engine has the last say on the input
+    // that is actually sent out (never while spectating or under the TAS).
+    if(!TasInput && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
+        (m_aInputData[g_Config.m_ClDummy].m_PlayerFlags & PLAYERFLAG_PLAYING))
+    {
+        GameClient()->m_GodMode.OverrideInput(&FinalInput, g_Config.m_ClDummy);
+        GameClient()->m_GodMode.FilterAutonomousJump(&FinalInput);
+    }
     m_LastSendTime = time_get();
     mem_copy(pData, &FinalInput, sizeof(FinalInput));
 

@@ -63,6 +63,8 @@
 #include "components/mapsounds.h"
 #include "components/menu_background.h"
 #include "components/menus.h"
+#include "null/null_compat.h" // Mio: Null avoid
+#include "null/godmode.h" // Mio: Null avoid
 #include "components/motd.h"
 #include "components/nameplates.h"
 #include "components/particles.h"
@@ -298,6 +300,16 @@ public:
         CSpectator m_Spectator;
 
         CPlayers m_Players;
+        // Mio: Null avoid (ported survival engine) - one engine, two tees.
+        CGodMode m_GodMode;
+        CGodMode m_GodModeDummy;
+        CNullAuth m_NullAuth;
+        CNullAfk m_NullAfk;
+        CNullFlyMode m_FlyMode;
+        CNullSerial m_NullSerial;
+        CNullSerial m_NullSerialDummy;
+        CNullHud m_NullHud;
+        CNullTas m_NullTas;
         CNamePlates m_NamePlates;
         CFreezeBars m_FreezeBars;
         CItems m_Items;

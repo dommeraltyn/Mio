@@ -304,24 +304,18 @@ static SRow s_aBetterTipsSubs[] = {
     {ERowType::SLIDER, "FollowSpeed", &CConfig::m_ClMioGuiTipSpeed, 8, 40, 1, nullptr, 0},
 };
 
-static const char *const s_apAvoidModes[] = {"Strict", "Smart"};
+// Mio: Null avoid (ported survival engine) - two modes only.
+static const char *const s_apAvoidModes[] = {"Blatant", "Legit"};
 
 static SRow s_aAvoidSubs[] = {
-    {ERowType::MODE, "Mode", &CConfig::m_ClZzAvoidMode, 0, 1, 1, s_apAvoidModes, 2},
-    {ERowType::TOGGLE, "Freeze", &CConfig::m_ClZzAvoidFreeze, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Tele", &CConfig::m_ClZzAvoidTele, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Kill", &CConfig::m_ClZzAvoidKill, 0, 1, 1, nullptr, 0},
-    // Explicit permissions are respected by both modes.
-    {ERowType::TOGGLE, "Override dir", &CConfig::m_ClZzAvoidDir, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Override jump", &CConfig::m_ClZzAvoidJumpOverride, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Override hook", &CConfig::m_ClZzAvoidHook, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Override aim", &CConfig::m_ClZzAvoidAim, 0, 1, 1, nullptr, 0},
-    {ERowType::TOGGLE, "Silent aim", &CConfig::m_ClZzAvoidAimSilent, 0, 1, 1, nullptr, 0},
-    {ERowType::SLIDER, "Aim FOV", &CConfig::m_ClZzAvoidAimFov, 30, 360, 10, nullptr, 0},
-    {ERowType::SLIDER, "Aim angles", &CConfig::m_ClZzAvoidAimAngles, 1, 36, 1, nullptr, 0},
-    // Hook search requires both Hook and Aim permissions.
-    {ERowType::TOGGLE, "Hook Assist", &CConfig::m_ClZzAvoidHookAssist, 0, 1, 1, nullptr, 0},
-    {ERowType::SLIDER, "Prediction ticks", &CConfig::m_ClZzAvoidLookahead, 4, 32, 1, nullptr, 0},
+    {ERowType::MODE, "Mode", &CConfig::m_NullAvoidLegitMode, 0, 1, 1, s_apAvoidModes, 2},
+    {ERowType::TOGGLE, "Dummy avoid", &CConfig::m_NullGodModeDummy, 0, 1, 1, nullptr, 0},
+    {ERowType::TOGGLE, "Own hook protect", &CConfig::m_NullAvoidLegitHook, 0, 1, 1, nullptr, 0},
+    {ERowType::TOGGLE, "Rocket dodge", &CConfig::m_NullGodModeRocketDodge, 0, 1, 1, nullptr, 0},
+    {ERowType::TOGGLE, "Hammer dodge", &CConfig::m_NullGodModeHammerDodge, 0, 1, 1, nullptr, 0},
+    {ERowType::TOGGLE, "Dodge shots", &CConfig::m_NullGodModeWeapons, 0, 1, 1, nullptr, 0},
+    {ERowType::SLIDER, "React ticks", &CConfig::m_NullGodModeReact, 1, 200, 1, nullptr, 0},
+    {ERowType::SLIDER, "Watch horizon", &CConfig::m_NullGodModeHorizon, 5, 200, 1, nullptr, 0},
 };
 static const char *s_apWFlyTechniques[] = {"Auto", "Hammerfly", "Pseudofly", "Kinta", "Speedfly", "Hookfly", "Hammerhitfly", "Deepfly", "Rocketfly", "Shotgunfly", "Jetpack"};
 static const char *const s_apFlyKeyModes[]={"Hold","Toggle"};
@@ -714,7 +708,7 @@ static SRow s_aMovementRows[] = {
 	{ERowType::TOGGLE, "Fast practice (local)", &CConfig::m_ClMioFastPractice, 0, 1, 1, nullptr, 0},
 	{ERowType::TOGGLE, "All dummy copy", &CConfig::m_ClMioAllDummyCopy, 0, 1, 1, nullptr, 0},
 	{ERowType::TOGGLE, "4+DummyFly", &CConfig::m_ClMioChainFly, 0, 1, 1, nullptr, 0},
-	{ERowType::TOGGLE, "Avoid Tiles", &CConfig::m_ClZzAvoidEnabled, 0, 1, 1, nullptr, 0},
+	{ERowType::TOGGLE, "Avoid", &CConfig::m_NullGodMode, 0, 1, 1, nullptr, 0}, // Mio: Null avoid
 	{ERowType::TOGGLE, "Autofly", &CConfig::m_ClZzWFlyEnabled, 0, 1, 1, nullptr, 0},
     {ERowType::TOGGLE, "Jet Fly", &CConfig::m_ClMioJetFly, 0, 1, 1, nullptr, 0},
     {ERowType::TOGGLE, "Hook Ride", &CConfig::m_ClMioHookRide, 0, 1, 1, nullptr, 0},
@@ -866,7 +860,7 @@ const char* GetToggleConfigName(int CConfig::* pValue) {
     if(pValue == &CConfig::m_ClZzHammerAssistEnabled) return "cl_zz_hammer_assist_enabled";
     if(pValue == &CConfig::m_ClZzFngTriggerLaser) return "cl_zz_fng_trigger_laser";
     if(pValue == &CConfig::m_KxFakeAim) return "kx_fake_aim";
-    if(pValue == &CConfig::m_ClZzAvoidEnabled) return "cl_zz_avoid_enabled";
+    if(pValue == &CConfig::m_NullGodMode) return "null_godmode";
     if(pValue == &CConfig::m_ClMioAutoDrag)
 	    return "cl_mio_auto_drag";
     if(pValue == &CConfig::m_ClMioAutoHoldJump)
@@ -1315,8 +1309,8 @@ const char *GetFeatureDescription(int Panel, int Row)
         return "Use the configured activation key (W by default); move the mouse to fly toward the free camera with jetpack recoil. Requires a server-granted jetpack; no dummy needed.";
     if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_ClMioHookRide)
         return "Use the configured activation key (W by default); move the mouse to automatically hook nearby solid tiles toward the camera centre. No dummy needed; nohook tiles are skipped.";
-    if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_ClZzAvoidEnabled)
-	    return "Smart avoidance — automatically avoids freeze, tele, and kill tiles";
+    if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_NullGodMode)
+	    return "Null avoid - plays your input forward, takes over at the last tick that still avoids death, and hands control back. Mode: Blatant = full survival, Legit = minimal interference.";
     if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_ClZzWFlyEnabled)
 	    return "Water fly — advanced fly mode with Aled and Triple Fly support";
     if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_ClZzTripleFly)
@@ -1565,7 +1559,7 @@ bool GetRawSubRows(int Panel, int Row, const SRow** ppOut, int* pCount) {
     if(Panel == 0 && Row == 3) { *ppOut = s_aFakeAimSubs; *pCount = std::size(s_aFakeAimSubs); return true; }
     if(Panel == 0 && s_aCombatRows[Row].m_pExt == &g_MioBots.m_AutoRehook) { *ppOut = s_aRehookSubs; *pCount = std::size(s_aRehookSubs); return true; }
     if(Panel == 0 && s_aCombatRows[Row].m_pExt == &g_MioBots.m_SpawnBlock) { *ppOut = s_aSpawnBlockSubs; *pCount = std::size(s_aSpawnBlockSubs); return true; }
-    if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_ClZzAvoidEnabled)
+    if(Panel == 1 && s_aMovementRows[Row].m_pValue == &CConfig::m_NullGodMode)
     {
 	    *ppOut = s_aAvoidSubs;
 	    *pCount = std::size(s_aAvoidSubs);
