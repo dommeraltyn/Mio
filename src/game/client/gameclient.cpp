@@ -1310,9 +1310,6 @@ void CGameClient::OnConsoleInit()
         m_pHttp = Mio()->RequestInterface<IHttp>();
         m_pMap = CreateMap();
 
-        // Mio: Null avoid - the dummy instance must know which tee it protects.
-        m_GodModeDummy.m_IsForDummy = true;
-
         // make a list of all the systems, make sure to add them in the correct render order
         m_vpAll.insert(m_vpAll.end(), {&m_Skins,
                                               &m_Skins7,
@@ -1342,8 +1339,6 @@ void CGameClient::OnConsoleInit()
                                               &m_Ghost,
                                               &m_TClient, // TClient (Must be before chat and players)
                                               &m_Players,
-                                              &m_GodMode, // Mio: Null avoid, the survival engine
-                                              &m_GodModeDummy, // Mio: Null avoid, same engine on the other tee
                                                   &m_MovingTilesBackground, // TClient
                                                   &m_MapLayersForeground,
                                                   &m_MovingTilesForeground, // TClient
@@ -3840,7 +3835,7 @@ bool CGameClient::UpdateMioFlyInputs(CNetObj_PlayerInput &Main, CNetObj_PlayerIn
 
 int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 {
-    static MioAvoid::CPlanner s_aAvoid[NUM_DUMMIES];
+    // Mio v19: старый планировщик cl_zz_avoid убран (штатный заменяет KRX Avoid)
     static MioMovement::CGuard s_aMovement[NUM_DUMMIES];
     static MioCombatInput::CFirePulse s_aCombatPulse[NUM_DUMMIES];
         if(m_MioRender.PracticeActive())
@@ -3854,14 +3849,14 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
         }
     if(!Dummy)
     {
-        if(!g_Config.m_ClZzAvoidEnabled) s_aAvoid[g_Config.m_ClDummy].Reset();
+        // Mio v19: сброс старого планировщика убран (KRX Avoid сбрасывается сам)
         int Size = m_Controls.SnapInput(pData);
         if(Size<=0) {
             const auto &Raw=m_Controls.m_aInputData[g_Config.m_ClDummy];
             const auto *Last=reinterpret_cast<const CNetObj_PlayerInput *>(Client()->GetInput(INT_MAX,0));
             // Controls compares manual input, while modules can change the wire
             // packet afterwards. Send the release even when manual keys did not move.
-            if(MioAvoid::NeedsPacket(Raw,Last,g_Config.m_ClZzAvoidEnabled || g_Config.m_ClMioFreezeEdge || g_Config.m_ClMioDodgeBot)) {
+            if((g_Config.m_AvoidFreeze || g_Config.m_ClMioFreezeEdge || g_Config.m_ClMioDodgeBot) && MioAvoid::NeedsPacket(Raw,Last,true)) {
                 mem_copy(pData,&Raw,sizeof(Raw)); Size=sizeof(Raw);
             }
         }
@@ -6097,11 +6092,9 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 	m_Controls.ApplyMioAssists(pInput);
         // Avoid is the final input stage: subsequent bots cannot undo its result.
         const int Conn=g_Config.m_ClDummy;
-        auto Avoid=MioAvoid::FromConfig(g_Config);
-        Avoid.m_Enabled=Avoid.m_Enabled && m_Snap.m_pLocalCharacter && !m_Menus.IsActive() && (!m_Chat.IsActive() || g_Config.m_ClMioMultiTask) && !m_GameConsole.IsActive();
-        Avoid.m_HookAssist=Avoid.m_HookAssist && !m_Controls.m_aSaveInBlock[Conn];
-        if(auto *Char=m_RegularPredictedWorld.GetCharacterById(m_Snap.m_LocalClientId))
-            Avoid.m_HookRange=float(Char->Core()->m_Tuning.m_HookLength);
+\
+        // Mio v19: the old cl_zz_avoid planner is replaced by the ported KRX
+        // Avoid (altynekst/Nullcki). See the AdjustInput call below.
         MioMovement::SOptions Movement;
         const bool CanGuard = m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active && !m_Menus.IsActive() && (!m_Chat.IsActive() || g_Config.m_ClMioMultiTask) && !m_GameConsole.IsActive() && !g_Config.m_ClZzClickGui && !g_Config.m_ClZzHudEditorActive;
         Movement.m_FreezeEdge = CanGuard && MioPremiumFeature(g_Config.m_ClMioFreezeEdge);
@@ -6141,10 +6134,20 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
         }
         else s_aObservedTick[Conn] = s_aObservedSnapshot[Conn] = -1;
         s_aMovement[Conn].Apply(*pGuardWorld,m_Snap.m_LocalClientId,Client()->PredGameTick(Conn),*pInput,Movement);
-        const auto BeforeAvoid=*pInput;
-        s_aAvoid[Conn].Apply(m_RegularPredictedWorld,m_Snap.m_LocalClientId,Client()->PredGameTick(Conn),*pInput,Avoid);
-        if(Avoid.m_Enabled && !g_Config.m_ClZzAvoidAimSilent && (pInput->m_TargetX!=BeforeAvoid.m_TargetX || pInput->m_TargetY!=BeforeAvoid.m_TargetY))
-            m_Controls.m_aMousePos[Conn]=vec2(float(pInput->m_TargetX),float(pInput->m_TargetY));
+\
+        // Mio v19: KRX Avoid (altynekst/Nullcki) replaces the old cl_zz_avoid
+        // planner as the final input stage, matching KRX's SnapInput ordering.
+        if(g_Config.m_AvoidFreeze && m_Snap.m_pLocalCharacter && !m_Menus.IsActive() &&
+                (!m_Chat.IsActive() || g_Config.m_ClMioMultiTask) && !m_GameConsole.IsActive() &&
+                !g_Config.m_ClZzClickGui && !g_Config.m_ClZzHudEditorActive)
+        {
+                const int LocalId = m_aLocalIds[Conn];
+                if(g_Config.m_AvoidAgentType == 1)
+                        *pInput = m_Avoid.AdjustInput(this, *pInput, LocalId,
+                                m_Controls.m_aMousePos[Conn], m_Controls.m_aInputData[Conn].m_Hook != 0);
+                else
+                        *pInput = m_ClassicAvoid.AdjustInput(this, *pInput, LocalId);
+        }
 	return Size;
     }
     if(m_aLocalIds[!g_Config.m_ClDummy] < 0)
@@ -6369,9 +6372,6 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 
         if(!Force && !g_Config.m_ClMioNoDummyDelay && (!m_DummyInput.m_Direction && !m_DummyInput.m_Jump && !m_DummyInput.m_Hook))
             return 0;
-
-        // Mio: Null avoid on the dummy tee (m_NullGodModeDummy).
-        m_GodModeDummy.OverrideInput(&m_DummyInput, !g_Config.m_ClDummy);
 
         mem_copy(pData, &m_DummyInput, sizeof(m_DummyInput));
         return sizeof(m_DummyInput);
@@ -6718,8 +6718,11 @@ void CGameClient::OnConnected()
         }
 }
 
+\
 void CGameClient::OnReset()
 {
+        m_Avoid.OnReset();
+        m_ClassicAvoid.OnReset();
         m_SoloFlyController.Reset();
         m_SoloFlyViewActive = false;
         m_SoloFlyMode = CMioSoloFly::OFF;
@@ -7365,6 +7368,7 @@ void CGameClient::OnRender()
         m_MioRender.RenderBackdropTest();
         if(g_Config.m_ClZzBloom && g_Config.m_ClZzBloomIntensity > 0 && Graphics()->IsBackdropSupported())
                 Graphics()->ApplyBloom(g_Config.m_ClZzBloomThreshold / 100.f, g_Config.m_ClZzBloomIntensity / 100.f * 0.25f, std::min(3, g_Config.m_ClZzBloomPasses));
+        m_Avoid.Render(this); // Mio v19: KRX Avoid ESP (track point / aimbot)
         UpdateManagedTeeRenderInfos();
 }
 

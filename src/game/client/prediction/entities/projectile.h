@@ -38,7 +38,6 @@ public:
 	const int &GetOwner() const { return m_Owner; }
 	const int &GetStartTick() const { return m_StartTick; }
 	int GetLifeSpan() const { return m_LifeSpan; }
-	const int &GetWeapon() const { return m_Type; } // Mio: DDNet 20 API
 	CProjectile(CGameWorld *pGameWorld, int Id, const CProjectileData *pProj);
 
 private:

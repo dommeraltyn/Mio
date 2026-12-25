@@ -194,7 +194,7 @@ SResult Plan(CGameWorld &Source,int Id,CNetObj_PlayerInput &Input,const SOptions
 SOptions FromConfig(const CConfig &Config)
 {
     SOptions O;
-    O.m_Enabled=false; // Mio: old avoid replaced by the ported Null avoid
+    O.m_Enabled=Config.m_ClZzAvoidEnabled;
     O.m_Freeze=Config.m_ClZzAvoidFreeze; O.m_Kill=Config.m_ClZzAvoidKill; O.m_Tele=Config.m_ClZzAvoidTele;
     O.m_Direction=Config.m_ClZzAvoidDir; O.m_Jump=Config.m_ClZzAvoidJumpOverride;
     O.m_Hook=Config.m_ClZzAvoidHook; O.m_Aim=Config.m_ClZzAvoidAim; O.m_HookAssist=Config.m_ClZzAvoidHookAssist;

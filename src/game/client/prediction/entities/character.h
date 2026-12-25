@@ -141,17 +141,6 @@ public:
 	// TClient
 	CNetObj_PlayerInput *LatestInput() { return &m_LatestInput; }
 
-	// Mio: Null avoid - reset inherited input counters without advancing
-	// physics (DDNet 20 sandbox helper the ported engine replays with).
-	void ResetSandboxInput()
-	{
-		CNetObj_PlayerInput Input{};
-		Input.m_TargetY = -1;
-		Input.m_WantedWeapon = GetActiveWeapon() + 1;
-		m_Input = m_PrevInput = m_SavedInput = m_LatestInput = m_LatestPrevInput = Input;
-		m_QueuedWeapon = -1;
-	}
-
 private:
 	// weapon info
 	int m_aHitObjects[MAX_CLIENTS];

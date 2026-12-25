@@ -130,7 +130,7 @@ int CollectActiveFeatureNames(CGameClient *pGameClient, const char **ppNames, in
     Add(g_Config.m_ClZzPseudoFlyEnabled, "Pseudo Fly");
     Add(g_Config.m_ClZzWFlyEnabled, "W Fly");
     Add(g_Config.m_ClZzHookFly, "Hook Fly");
-    Add(g_Config.m_ClZzAvoidEnabled, "Avoid");
+    Add(g_Config.m_AvoidFreeze, "KRX Avoid");
     Add(g_Config.m_ClZzFentBotEnabled, "FentBot");
     Add(MioPremiumFeature(g_Config.m_ClZzCompanionEnabled), "Companion");
     Add(MioPremiumFeature(g_MioBots.m_SpawnBlock), "Spawn Block");

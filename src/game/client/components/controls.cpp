@@ -298,8 +298,8 @@ void CControls::OnConsoleInit()
 		Console()->Register("zz_aimbot_toggle", "", CFGFLAG_CLIENT, ConKeyToggle, &s_ToggleLegacy, "MioClient: toggle aimbot (legacy)");
 	}
 	{
-		static CInputToggleOnce s_Toggle = {&g_Config.m_ClZzAvoidEnabled, false};
-		static CInputToggle s_ToggleLegacy = {&g_Config.m_ClZzAvoidEnabled};
+		static CInputToggleOnce s_Toggle = {&g_Config.m_AvoidFreeze, false};
+		static CInputToggle s_ToggleLegacy = {&g_Config.m_AvoidFreeze};
 		Console()->Register("+zz_avoid_toggle", "", CFGFLAG_CLIENT, ConKeyToggleOnce, &s_Toggle, "MioClient: toggle avoid freeze");
 		Console()->Register("zz_avoid_toggle", "", CFGFLAG_CLIENT, ConKeyToggle, &s_ToggleLegacy, "MioClient: toggle avoid freeze (legacy)");
 	}
@@ -1448,14 +1448,6 @@ int CControls::SnapInput(int *pData)
         const bool Held=Input()->KeyIsPressed(KEY_MOUSE_1);
         if(bool(FinalInput.m_Fire&1)!=Held) FinalInput.m_Fire=(FinalInput.m_Fire+1)&INPUT_STATE_MASK;
         m_aInputData[Conn].m_Fire=m_aLastData[Conn].m_Fire=FinalInput.m_Fire;
-    }
-    // Mio: Null avoid - the survival engine has the last say on the input
-    // that is actually sent out (never while spectating or under the TAS).
-    if(!TasInput && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
-        (m_aInputData[g_Config.m_ClDummy].m_PlayerFlags & PLAYERFLAG_PLAYING))
-    {
-        GameClient()->m_GodMode.OverrideInput(&FinalInput, g_Config.m_ClDummy);
-        GameClient()->m_GodMode.FilterAutonomousJump(&FinalInput);
     }
     m_LastSendTime = time_get();
     mem_copy(pData, &FinalInput, sizeof(FinalInput));

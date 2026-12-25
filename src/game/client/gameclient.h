@@ -62,9 +62,10 @@
 #include "components/maplayers.h"
 #include "components/mapsounds.h"
 #include "components/menu_background.h"
+\
 #include "components/menus.h"
-#include "null/null_compat.h" // Mio: Null avoid
-#include "null/godmode.h" // Mio: Null avoid
+#include "avoid/avoid.h" // Mio v19: KRX Avoid (blatant)
+#include "avoid/classic_agents.h" // Mio v19: KRX Avoid (legit)
 #include "components/motd.h"
 #include "components/nameplates.h"
 #include "components/particles.h"
@@ -300,16 +301,6 @@ public:
         CSpectator m_Spectator;
 
         CPlayers m_Players;
-        // Mio: Null avoid (ported survival engine) - one engine, two tees.
-        CGodMode m_GodMode;
-        CGodMode m_GodModeDummy;
-        CNullAuth m_NullAuth;
-        CNullAfk m_NullAfk;
-        CNullFlyMode m_FlyMode;
-        CNullSerial m_NullSerial;
-        CNullSerial m_NullSerialDummy;
-        CNullHud m_NullHud;
-        CNullTas m_NullTas;
         CNamePlates m_NamePlates;
         CFreezeBars m_FreezeBars;
         CItems m_Items;
@@ -776,7 +767,10 @@ public:
 
         // predicted players
         CCharacterCore m_PredictedPrevChar;
+\
         CCharacterCore m_PredictedChar;
+        OpenKrx::CAvoid m_Avoid; // Mio v19: KRX Avoid (blatant agent)
+        OpenKrx::CClassicAvoid m_ClassicAvoid; // Mio v19: KRX Avoid (legit agent)
 
         // snap pointers
         class CSnapState

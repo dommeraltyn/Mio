@@ -147,8 +147,6 @@ public:
 private:
 	CLayers *m_pLayers;
 
-public:
-	// Mio: public in DDNet 20+, the ported Null avoid reads these directly.
 	int m_Width;
 	int m_Height;
 

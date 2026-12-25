@@ -62,7 +62,7 @@ bool CMenus::ClickGuiModuleEnabled(int Module)
 	switch(Module)
 	{
 	case CLICKGUI_COMBAT: return g_Config.m_ClZzAimbotEnabled != 0;
-	case CLICKGUI_MOVEMENT: return (g_Config.m_NullGodMode || g_Config.m_ClZzWFlyEnabled || g_Config.m_ClZzTripleFly || g_Config.m_ClZzPseudoFlyEnabled);
+	case CLICKGUI_MOVEMENT: return (g_Config.m_AvoidFreeze || g_Config.m_ClZzWFlyEnabled || g_Config.m_ClZzTripleFly || g_Config.m_ClZzPseudoFlyEnabled);
 	case CLICKGUI_RENDER: return (g_Config.m_ClZzEspEnabled || MioPremiumFeature(g_Config.m_ClZzWeaponGlow) || g_Config.m_ClZzChatBubbles);
 	case CLICKGUI_AUTOUNFREEZE: return g_Config.m_ClUnfreezeBot != 0;
 	case CLICKGUI_TAS: return GameClient()->m_Tas.State() != CTas::STATE_OFF;
@@ -79,7 +79,7 @@ int *CMenus::ClickGuiModuleConfig(int Module)
 	switch(Module)
 	{
 	case CLICKGUI_COMBAT: return &g_Config.m_ClZzAimbotEnabled;
-	case CLICKGUI_MOVEMENT: return &g_Config.m_NullGodMode;
+	case CLICKGUI_MOVEMENT: return &g_Config.m_AvoidFreeze;
 	case CLICKGUI_RENDER: return &g_Config.m_ClZzEspEnabled;
 	case CLICKGUI_AUTOUNFREEZE: return &g_Config.m_ClUnfreezeBot;
 	case CLICKGUI_MISC: return &g_Config.m_ClUnfreezeBot;

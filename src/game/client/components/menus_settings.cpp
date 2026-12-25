@@ -462,35 +462,113 @@ void CMenus::RenderSettingsMioNet(CUIRect MainView)
     else if(s_SubTab == 1) // Movement
     {
         ContentView.VSplitMid(&Left, &Right, 20.0f);
-        
+
+        {
+            // Mio v19: KRX Avoid (altynekst/Nullcki) — настройки как в крх-авойде,
+            // агентов только Legit и Blatant. Включать можно и из ClickGUI.
+            CUIRect Inner;
+            DoFeaturePanelScroll(Left, 470.0f, Localize("KRX Avoid"), Inner);
+            Inner.HSplitTop(LineSize, &Label, &Inner);
+            Ui()->DoLabel(&Label, Localize("Agent"), 14.0f, TEXTALIGN_ML);
+            Inner.HSplitTop(LineSize, &Button, &Inner);
+            static CUi::SDropDownState s_AvoidAgentDropDown;
+            static CScrollRegion s_AvoidAgentScroll;
+            s_AvoidAgentDropDown.m_SelectionPopupContext.m_pScrollRegion = &s_AvoidAgentScroll;
+            const char *apAvoidAgents[] = {"Legit", "Blatant"};
+            const int AvoidAgentSel = g_Config.m_AvoidAgentType < 0 ? 0 : (g_Config.m_AvoidAgentType > 1 ? 1 : g_Config.m_AvoidAgentType);
+            const int AvoidAgent = Ui()->DoDropDown(&Button, AvoidAgentSel, apAvoidAgents, 2, s_AvoidAgentDropDown);
+            if(AvoidAgent != g_Config.m_AvoidAgentType)
+            {
+                g_Config.m_AvoidAgentType = AvoidAgent;
+                g_Config.m_AvoidFreeze = 0;
+            }
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidFreeze, Localize("Enable"), &g_Config.m_AvoidFreeze, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidPlayerPrediction, Localize("Player Prediction"), &g_Config.m_AvoidPlayerPrediction, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidNsif, Localize("NSIF"), &g_Config.m_AvoidNsif, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidAfkProtection, Localize("Afk protection"), &g_Config.m_AvoidAfkProtection, &Inner, LineSize);
+            if(g_Config.m_AvoidAfkProtection)
+            {
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidAfkTime, &g_Config.m_AvoidAfkTime, &Button, Localize("Seconds"), 5, 300);
+            }
+            if(g_Config.m_AvoidAgentType == 1)
+            {
+                // Blatant — карточка Settings как на странице авойда KRX.
+                Inner.HSplitTop(5.0f, nullptr, &Inner);
+                Inner.HSplitTop(LineSize, &Label, &Inner);
+                Ui()->DoLabel(&Label, Localize("Settings"), 14.0f, TEXTALIGN_ML);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidBlatantCheckTicks, &g_Config.m_AvoidBlatantCheckTicks, &Button, Localize("Check ticks"), 1, 50);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidKickInTicks, &g_Config.m_AvoidKickInTicks, &Button, Localize("Kick in ticks"), 1, 50);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantHook, Localize("Hook"), &g_Config.m_AvoidBlatantHook, &Inner, LineSize);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantDirection, Localize("Direction"), &g_Config.m_AvoidBlatantDirection, &Inner, LineSize);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidTrackPoints, Localize("Enable track point"), &g_Config.m_AvoidTrackPoints, &Inner, LineSize);
+                if(g_Config.m_AvoidTrackPoints)
+                    DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidSafeAimTracking, Localize("Safe tracking"), &g_Config.m_AvoidSafeAimTracking, &Inner, LineSize);
+            }
+            else
+            {
+                // Legit — карточка Settings как на странице авойда KRX (MCTS).
+                Inner.HSplitTop(5.0f, nullptr, &Inner);
+                Inner.HSplitTop(LineSize, &Label, &Inner);
+                Ui()->DoLabel(&Label, Localize("Settings"), 14.0f, TEXTALIGN_ML);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidLegitCheckTicks, &g_Config.m_AvoidLegitCheckTicks, &Button, Localize("Check ticks"), 1, 50);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_ClAvoidNumIterations, &g_Config.m_ClAvoidNumIterations, &Button, Localize("Quality"), 1, 1000);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidLegitDirection, Localize("Direction"), &g_Config.m_AvoidLegitDirection, &Inner, LineSize);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidLegitHook, Localize("Hook"), &g_Config.m_AvoidLegitHook, &Inner, LineSize);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidDirectionWeight, &g_Config.m_AvoidDirectionWeight, &Button, Localize("Direction priority"), 1, 1000);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidHookWeight, &g_Config.m_AvoidHookWeight, &Button, Localize("Hook priority"), 1, 1000);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidLifespanWeight, &g_Config.m_AvoidLifespanWeight, &Button, Localize("Life priority"), 1, 1000);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidExplorationConstant, &g_Config.m_AvoidExplorationConstant, &Button, Localize("Randomness"), 1, 1000);
+            }
+        }
         {
             CUIRect Inner;
-            DoFeaturePanelScroll(Left, 225.0f, Localize("Hazard avoidance"), Inner);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidEnabled, Localize("Avoid freeze enabled"), &g_Config.m_ClZzAvoidEnabled, &Inner, LineSize);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidFreeze, Localize("Avoid freeze"), &g_Config.m_ClZzAvoidFreeze, &Inner, LineSize);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidHookAssist, Localize("Hook assist"), &g_Config.m_ClZzAvoidHookAssist, &Inner, LineSize);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidTele, Localize("Avoid tele"), &g_Config.m_ClZzAvoidTele, &Inner, LineSize);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidKill, Localize("Avoid kill"), &g_Config.m_ClZzAvoidKill, &Inner, LineSize);
-            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClZzAvoidJumpOverride, Localize("Allow jump override"), &g_Config.m_ClZzAvoidJumpOverride, &Inner, LineSize);
-            Inner.HSplitTop(LineSize, &Button, &Inner);
-            Ui()->DoScrollbarOption(&g_Config.m_ClZzAvoidLookahead, &g_Config.m_ClZzAvoidLookahead, &Button, Localize("Prediction ticks"), 4, 32);
+            DoFeaturePanelScroll(Right, 470.0f, Localize("KRX Avoid: tiles & aimbot"), Inner);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantTeles, Localize("Teles"), &g_Config.m_AvoidBlatantTeles, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantDeath, Localize("Death"), &g_Config.m_AvoidBlatantDeath, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantUnfreezeTile, Localize("Unfreeze"), &g_Config.m_AvoidBlatantUnfreezeTile, &Inner, LineSize);
+            if(g_Config.m_AvoidBlatantUnfreezeTile)
+            {
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidBlatantUnfreezeTicks, &g_Config.m_AvoidBlatantUnfreezeTicks, &Button, Localize("Ticks"), 1, 50);
+            }
             Inner.HSplitTop(5.0f, nullptr, &Inner);
             Inner.HSplitTop(LineSize, &Label, &Inner);
-            Ui()->DoLabel(&Label, Localize("Avoid toggle keybind"), 14.0f, TEXTALIGN_ML);
-            Inner.HSplitTop(LineSize, &Button, &Inner);
-            static CButtonContainer s_AvoidKeyReader;
-            static CButtonContainer s_AvoidKeyClear;
-            CBindSlot CurrentBindAvoid((int)g_Config.m_ClZzAvoidToggleKey, (int)g_Config.m_ClZzAvoidToggleMod);
-            const auto ResAvoid = GameClient()->m_KeyBinder.DoKeyReader(&s_AvoidKeyReader, &s_AvoidKeyClear, &Button, CurrentBindAvoid, false);
-            if(!ResAvoid.m_Aborted && (ResAvoid.m_Bind.m_Key != CurrentBindAvoid.m_Key || ResAvoid.m_Bind.m_ModifierMask != CurrentBindAvoid.m_ModifierMask))
+            Ui()->DoLabel(&Label, Localize("Aimbot"), 14.0f, TEXTALIGN_ML);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidBlatantAimbot, Localize("Enable"), &g_Config.m_AvoidBlatantAimbot, &Inner, LineSize);
+            if(g_Config.m_AvoidBlatantAimbot)
             {
-                if(CurrentBindAvoid.m_Key >= KEY_FIRST && CurrentBindAvoid.m_Key < KEY_LAST)
-                    GameClient()->m_Binds.Bind(CurrentBindAvoid.m_Key, "", false, CurrentBindAvoid.m_ModifierMask);
-                g_Config.m_ClZzAvoidToggleKey = ResAvoid.m_Bind.m_Key;
-                g_Config.m_ClZzAvoidToggleMod = ResAvoid.m_Bind.m_ModifierMask;
-                if(ResAvoid.m_Bind.m_Key >= KEY_FIRST && ResAvoid.m_Bind.m_Key < KEY_LAST)
-                    GameClient()->m_Binds.Bind(ResAvoid.m_Bind.m_Key, "+zz_avoid_toggle", false, ResAvoid.m_Bind.m_ModifierMask);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidAimbotSegments, &g_Config.m_AvoidAimbotSegments, &Button, Localize("Segments"), 1, 64);
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidBlatantFov, &g_Config.m_AvoidBlatantFov, &Button, Localize("FOV"), 10, 360);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidAutoAimAimbot, Localize("Auto aim"), &g_Config.m_AvoidAutoAimAimbot, &Inner, LineSize);
+                DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidAimAssistAimbot, Localize("Aim assist"), &g_Config.m_AvoidAimAssistAimbot, &Inner, LineSize);
             }
+            Inner.HSplitTop(5.0f, nullptr, &Inner);
+            Inner.HSplitTop(LineSize, &Label, &Inner);
+            Ui()->DoLabel(&Label, Localize("Legit tiles"), 14.0f, TEXTALIGN_ML);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidLegitTeles, Localize("Teles"), &g_Config.m_AvoidLegitTeles, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidLegitDeath, Localize("Death"), &g_Config.m_AvoidLegitDeath, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidLegitUnfreeze, Localize("Unfreeze"), &g_Config.m_AvoidLegitUnfreeze, &Inner, LineSize);
+            if(g_Config.m_AvoidLegitUnfreeze)
+            {
+                Inner.HSplitTop(LineSize, &Button, &Inner);
+                Ui()->DoScrollbarOption(&g_Config.m_AvoidLegitUnfreezeTicks, &g_Config.m_AvoidLegitUnfreezeTicks, &Button, Localize("Ticks"), 1, 30);
+            }
+            Inner.HSplitTop(5.0f, nullptr, &Inner);
+            Inner.HSplitTop(LineSize, &Label, &Inner);
+            Ui()->DoLabel(&Label, Localize("Visuals"), 14.0f, TEXTALIGN_ML);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidDrawTrackPoint, Localize("Track point"), &g_Config.m_AvoidDrawTrackPoint, &Inner, LineSize);
+            DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_AvoidDrawAimbot, Localize("Aimbot"), &g_Config.m_AvoidDrawAimbot, &Inner, LineSize);
         }
     }
     else if(s_SubTab == 2) // Misc
