@@ -205,14 +205,19 @@ MACRO_CONFIG_INT(ClMouseMaxDistance, cl_mouse_max_distance, 400, 0, 5000, CFGFLA
 
 // Mio fly v15: fly steering wheel sensitivity (small by default).
 MACRO_CONFIG_INT(ClMioFlyJoystickSpeed, cl_mio_fly_joystick_speed, 240, 20, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering joystick camera speed, world units per second at full deflection")
-// Mio fly v17.1: руль флая ОЧЕНЬ спокойный, в ДОЛЯХ ЭКРАНА —
+// Mio fly v18: руль флая САМЫЙ спокойный, в ПРОМИЛЛЕ ЭКРАНА —
 // сенса одинаковая на любом зуме: полное отклонение джойстика =
-// cl_mio_fly_steer_screen процентов ширины видимого экрана за
-// секунду (по умолчанию 2 ≈ видимый экран за ~50 с; кривая
-// FlyT*FlyT — половина отклонения едет в 4 раза медленнее
-// полного; меняется в консоли без пересборки). Дефолт снижен
-// с 20 (v17) до 2 по отзыву с теста: «за секунду отводит».
+// cl_mio_fly_steer_screen промилле ширины видимого экрана за
+// секунду (по умолчанию 2 = 0.2% экрана/с ≈ видимый экран за ~8
+// минут; в v17.1 было в 10 раз быстрее; кривая FlyT*FlyT —
+// половина отклонения едет в 4 раза медленнее полного; меняется
+// в консоли без пересборки). Плюс v18: скорость автопилота тоже
+// ограничена — см. cl_mio_fly_auto_speed ниже.
 MACRO_CONFIG_INT(ClMioFlySteerScreen, cl_mio_fly_steer_screen, 2, 1, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly steering, percent of visible screen width per second at full joystick deflection")
+// Mio fly v18: спокойный автопилот — с какой скоростью (юнитов/с)
+// цель автопилота догоняет камеру-прицел. Меньше = плавнее, тушку
+// не «выбрасывает» рывком; меняется в консоли без пересборки.
+MACRO_CONFIG_INT(ClMioFlyAutoSpeed, cl_mio_fly_auto_speed, 200, 20, 3000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fly autopilot max speed toward the aim point, units per second")
 MACRO_CONFIG_INT(ClMouseMinDistance, cl_mouse_min_distance, 0, 0, 5000, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Minimum cursor distance")
 
 MACRO_CONFIG_INT(ClDyncam, cl_dyncam, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Enable dyncam")

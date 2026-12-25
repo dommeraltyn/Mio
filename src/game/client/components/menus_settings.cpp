@@ -2113,6 +2113,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		SETTINGS_SOUND,
 		SETTINGS_DDNET,
 		SETTINGS_ASSETS,
+		SETTINGS_TCLIENT,
 		SETTINGS_PROFILES,
 		SETTINGS_MIOCLIENT,
 	};
@@ -2127,6 +2128,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Sound"),
 		Localize("DDNet"),
 		Localize("Assets"),
+		Localize("Tater"),
 		Localize("Profiles"),
 		Localize("Mioclient"),
 	};
@@ -2203,8 +2205,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 	else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_RESERVED0);
-		g_Config.m_UiSettingsPage=SETTINGS_MIOCLIENT;
-		RenderSettingsMioNet(MainView);
+		// Mio v20: вкладка Tater (TClient) в обычных настройках — как в
+		// kernet/melancholy: Settings/BindWheel/WarList/StatusBar/Info.
+		RenderSettingsTClient(MainView);
 	}
 	else if(g_Config.m_UiSettingsPage == SETTINGS_PROFILES)
 	{

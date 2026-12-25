@@ -2391,16 +2391,17 @@ void CGameClient::OnUpdate()
                                 const float FlyT = std::clamp((FlyJoyLen - 0.22f) / (1.0f - 0.22f), 0.0f, 1.0f);
                                 if(FlyT > 0.0f)
                                 {
-                                        // Mio fly v17: СПОКОЙНАЯ сенса руля в долях экрана —
-                                        // одинаковая на любом зуме. Полное отклонение джойстика =
-                                        // cl_mio_fly_steer_screen процентов ширины экрана в секунду
-                                        // (2 по умолчанию = видимый экран примерно за 50 с). Кривая
-                                        // FlyT*FlyT: половина отклонения едет в 4 раза медленнее
-                                        // полного — камеру легко вести плавно и точно, лёгкий тап
-                                        // почти не двигает её, рывков «через полкарты» нет.
+                                        // Mio fly v18: ОЧЕНЬ спокойная сенса руля в ПРОМИЛЛЕ экрана —
+// одинаковая на любом зуме. Полное отклонение джойстика =
+// cl_mio_fly_steer_screen ПРОМИЛЛЕ ширины экрана в секунду
+// (2 по умолчанию = 0.2% экрана за секунду — видимый экран
+// примерно за 8 минут; в v17 было в 10 раз быстрее). Кривая
+// FlyT*FlyT: половина отклонения едет в 4 раза медленнее
+// полного — камеру легко вести плавно и точно, лёгкий тап
+// почти не двигает её, рывков «через полкарты» нет.
                                         vec2 FlyWorldScreen;
                                         Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), m_Camera.m_Zoom, &FlyWorldScreen.x, &FlyWorldScreen.y);
-                                        const float FlySteer = FlyT * FlyT * (float)g_Config.m_ClMioFlySteerScreen * 0.01f * FlyWorldScreen.x * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.05f);
+                                        const float FlySteer = FlyT * FlyT * (float)g_Config.m_ClMioFlySteerScreen * 0.001f * FlyWorldScreen.x * std::clamp(Client()->RenderFrameTime(), 0.0001f, 0.05f);
                                         FlyMove += FlyJoystickDir / FlyJoyLen * FlySteer;
                                 }
                         }
@@ -3789,7 +3790,23 @@ bool CGameClient::UpdateMioFlyInputs(CNetObj_PlayerInput &Main, CNetObj_PlayerIn
     // Mio fly v13 (замещает v11 «прицел — штурвал. Пара летит по прицелу»):
     // автопилот ведёт пару к прицелу-цели (камере наблюдения); сама
     // камера едет только от ввода игрока.
-    Request.m_Goal = m_WFlyCamPos;
+    // Mio fly v18: спокойный автопилот — цель догоняет камеру не быстрее
+    // cl_mio_fly_auto_speed юнитов в секунду (шаг за тик = скорость/50),
+    // поэтому тушку не «выбрасывает» к камере рывком, а везёт плавно.
+    if(InputTick - m_WFlyAutoGoalTick > 5 || m_WFlyAutoGoalTick < 0 ||
+        InputTick < m_WFlyAutoGoalTick)
+        m_WFlyAutoGoal = m_WFlyCamPos; // только что включили флай
+    {
+        const float FlyAutoStep = (float)g_Config.m_ClMioFlyAutoSpeed / 50.0f;
+        const vec2 FlyAutoToCam = m_WFlyCamPos - m_WFlyAutoGoal;
+        const float FlyAutoLen = length(FlyAutoToCam);
+        if(FlyAutoLen > FlyAutoStep)
+            m_WFlyAutoGoal += FlyAutoToCam / FlyAutoLen * FlyAutoStep;
+        else
+            m_WFlyAutoGoal = m_WFlyCamPos;
+    }
+    m_WFlyAutoGoalTick = InputTick;
+    Request.m_Goal = m_WFlyAutoGoal;
     Request.m_Technique = g_Config.m_ClZzWFlyTechnique;
     Request.m_Copy = g_Config.m_ClZzWFlyMode == 1;
     Request.m_Triple = g_Config.m_ClZzAutoFlyTripleFly && !g_Config.m_ClMioChainFly;
@@ -3876,7 +3893,23 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
     {
         // Mio fly v13 (замещает v11 «прицел — штурвал (та же логика, что у W-fly)»):
         // соло-полёт тоже ведётся прицелом-целью (камерой наблюдения).
-        const vec2 SoloFlyGoal = m_WFlyCamPos;
+        // Mio fly v18: спокойный автопилот — как в W-fly, цель догоняет
+        // камеру не быстрее cl_mio_fly_auto_speed юнитов в секунду.
+        const int FlyAutoTick = Client()->PredGameTick(g_Config.m_ClDummy);
+        if(FlyAutoTick - m_WFlyAutoGoalTick > 5 || m_WFlyAutoGoalTick < 0 ||
+            FlyAutoTick < m_WFlyAutoGoalTick)
+            m_WFlyAutoGoal = m_WFlyCamPos; // только что включили флай
+        {
+            const float FlyAutoStep = (float)g_Config.m_ClMioFlyAutoSpeed / 50.0f;
+            const vec2 FlyAutoToCam = m_WFlyCamPos - m_WFlyAutoGoal;
+            const float FlyAutoLen = length(FlyAutoToCam);
+            if(FlyAutoLen > FlyAutoStep)
+                m_WFlyAutoGoal += FlyAutoToCam / FlyAutoLen * FlyAutoStep;
+            else
+                m_WFlyAutoGoal = m_WFlyCamPos;
+        }
+        m_WFlyAutoGoalTick = FlyAutoTick;
+        const vec2 SoloFlyGoal = m_WFlyAutoGoal;
         if(m_SoloFlyController.Step(m_RegularPredictedWorld, m_Snap.m_LocalClientId,
             Client()->PredGameTick(g_Config.m_ClDummy), m_SoloFlyMode, SoloFlyGoal, *pInput))
         {

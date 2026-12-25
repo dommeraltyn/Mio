@@ -227,6 +227,10 @@ public:
 	bool m_WFlyTargetPinned = false;
 	vec2 m_WFlyCamPos = vec2(0.0f, 0.0f);
 	int m_WFlyLastTick = -1; // Intended network input tick, independent of render reprediction.
+	// Mio fly v18: спокойный автопилот — цель догоняет камеру ограниченной
+	// скоростью cl_mio_fly_auto_speed (юнитов/с), рывка «куда попало» нет.
+	vec2 m_WFlyAutoGoal = vec2(0.0f, 0.0f);
+	int m_WFlyAutoGoalTick = -1;
 	int m_WFlyInputMainId = -1;
 	int m_WFlyInputDummyId = -1;
 
